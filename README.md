@@ -1,4 +1,8 @@
-# Brewlog
+<p align="center">
+  <img src="docs/images/logo.png" alt="Brewlog logo: a dark coffee bean on a cream tile" width="128" height="128">
+</p>
+
+<h1 align="center">Brewlog</h1>
 
 On-device pour-over coffee journal with an offline AI assistant (QVAC + Qwen3). Log
 coffees and brews in a warm paper ledger; the assistant reasons over your own data to
