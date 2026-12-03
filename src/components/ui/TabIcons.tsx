@@ -7,25 +7,30 @@ import { colors, fonts } from "../../design/tokens";
 // ~24px; `color` drives the active/inactive state from the bar.
 export type TabIconProps = { size?: number; color: string };
 
-// Home (the coffee shelf) — a roasted bean: a slim tilted oval with its seam as one even,
-// gently curved cut. The seam is the edge of a large ring, clipped by the bean, so the cut
-// keeps the same width end to end; it's stroked in the bar's own colour, so it reads as a
-// cut in both the muted and the active ink.
+// Home (the coffee shelf) — a roasted bean. The body is a true ellipse (a circle squeezed
+// by scaleX, so the outline stays round all the way, not a pill with straight sides), and
+// the seam is a real S: a "(" half-circle over a ")" half-circle that meet tangentially in
+// the middle. The seam is stroked in the bar's own colour, so it reads as a cut in both the
+// muted and the active ink.
+const BEAN_SQUEEZE = 0.72;
 export function BeanIcon({ size = 24, color }: TabIconProps) {
-  const w = size * 0.58;
-  const h = size * 0.94;
-  const stroke = Math.max(1.6, size * 0.08);
-  const ring = h * 1.5;
+  const d = size * 0.94;
+  const c = d / 2;
+  const a = d * 0.2; // each half of the S is a half-circle of radius a, so the seam spans 4a
+  // The squeeze thins vertical strokes, so widen the stroke to keep the cut even.
+  const stroke = Math.max(1.8, size * 0.085) / BEAN_SQUEEZE;
+  const top = (d - 4 * a) / 2;
+  const half = { position: "absolute" as const, width: a + stroke / 2, height: 2 * a, borderColor: colors.background };
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      <View style={{ width: w, height: h, borderRadius: w, backgroundColor: color, overflow: "hidden", transform: [{ rotate: "40deg" }] }}>
-        <View
-          style={{
-            position: "absolute", width: ring, height: ring, borderRadius: ring,
-            borderWidth: stroke, borderColor: colors.background,
-            top: (h - ring) / 2, left: w * 0.62 - ring,
-          }}
-        />
+      <View
+        style={{
+          width: d, height: d, borderRadius: c, backgroundColor: color, overflow: "hidden",
+          transform: [{ rotate: "38deg" }, { scaleX: BEAN_SQUEEZE }],
+        }}
+      >
+        <View style={[half, { top, left: c - a - stroke / 2, borderLeftWidth: stroke, borderTopLeftRadius: a, borderBottomLeftRadius: a }]} />
+        <View style={[half, { top: top + 2 * a - stroke / 2, left: c - stroke / 2, borderRightWidth: stroke, borderTopRightRadius: a, borderBottomRightRadius: a }]} />
       </View>
     </View>
   );
