@@ -271,7 +271,8 @@ export function ChatScreen() {
                         </AppText>
                       </View>
                       {thought ? (
-                        <Text numberOfLines={2} textBreakStrategy="simple" style={styles.thought}>
+                        // Newest words are at the end: clip the start, never the tail.
+                        <Text numberOfLines={2} ellipsizeMode="head" textBreakStrategy="simple" style={styles.thought}>
                           {thought}
                         </Text>
                       ) : null}

@@ -11,7 +11,6 @@ jest.mock("@qvac/sdk", () => ({
   completion: jest.fn(),
   suspend: jest.fn(),
   resume: jest.fn(),
-  state: jest.fn(),
   VERBOSITY: { ERROR: 0 },
   QWEN3_600M_INST_Q4: "asset-qwen3-600m",
   LLAMA_3_2_1B_INST_Q4_0: "asset-llama-1b",
@@ -207,4 +206,34 @@ it("release cancels in-flight completions before unloading", async () => {
 
   expect(sdk.cancel).toHaveBeenCalledWith({ requestId: "req-live" });
   expect(sdk.unloadModel).toHaveBeenCalledTimes(1);
+});
+
+it("back to foreground mid-suspend still resumes, and after the suspend", async () => {
+  // The app went to the background and straight back while suspend() was still running:
+  // the runtime is "suspending", not "suspended". The resume must still be sent, and only
+  // once the suspend has settled — otherwise every later completion is blocked.
+  const lifecycleSdk: { suspend: jest.Mock; resume: jest.Mock } = require("@qvac/sdk");
+  const calls: string[] = [];
+  const suspending = deferred<void>();
+  lifecycleSdk.suspend.mockImplementation(() => { calls.push("suspend:start"); return suspending.promise.then(() => { calls.push("suspend:end"); }); });
+  lifecycleSdk.resume.mockImplementation(async () => { calls.push("resume"); });
+
+  const bg = service.onAppBackground();
+  const fg = service.onAppForeground();
+  await flush();
+  expect(calls).toEqual(["suspend:start"]); // resume waits its turn
+  suspending.resolve();
+  await Promise.all([bg, fg]);
+  expect(calls).toEqual(["suspend:start", "suspend:end", "resume"]);
+});
+
+it("a failed suspend doesn't wedge the queue: the next resume still runs", async () => {
+  const lifecycleSdk: { suspend: jest.Mock; resume: jest.Mock } = require("@qvac/sdk");
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  lifecycleSdk.suspend.mockRejectedValue(new Error("swarm busy"));
+  lifecycleSdk.resume.mockResolvedValue(undefined);
+  await service.onAppBackground();
+  await service.onAppForeground();
+  expect(lifecycleSdk.resume).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
 });
