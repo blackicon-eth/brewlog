@@ -7,30 +7,34 @@ import { colors, fonts } from "../../design/tokens";
 // ~24px; `color` drives the active/inactive state from the bar.
 export type TabIconProps = { size?: number; color: string };
 
-// Home (the coffee shelf) — a roasted bean. The body is a true ellipse (a circle squeezed
-// by scaleX, so the outline stays round all the way, not a pill with straight sides), and
-// the seam is a real S: a "(" half-circle over a ")" half-circle that meet tangentially in
-// the middle. The seam is stroked in the bar's own colour, so it reads as a cut in both the
-// muted and the active ink.
+// Home (the coffee shelf) — a roasted bean. The body is a true ellipse (a circle squeezed by
+// scaleX, so the outline stays round all the way, not a pill with straight sides). The seam
+// runs along the long axis as a gentle S: two arcs cut from large rings of even width, one
+// bending right above the middle and one bending left below it, meeting at the centre with
+// the same vertical tangent, so the curve flows through without a kink. The seam sits
+// outside the squeeze (its curves stay circular) and is stroked in the bar's own colour,
+// reading as a cut in either ink.
 const BEAN_SQUEEZE = 0.72;
 export function BeanIcon({ size = 24, color }: TabIconProps) {
-  const d = size * 0.94;
+  const d = size * 0.84;
   const c = d / 2;
-  const a = d * 0.2; // each half of the S is a half-circle of radius a, so the seam spans 4a
-  // The squeeze thins vertical strokes, so widen the stroke to keep the cut even.
-  const stroke = Math.max(1.8, size * 0.085) / BEAN_SQUEEZE;
-  const top = (d - 4 * a) / 2;
-  const half = { position: "absolute" as const, width: a + stroke / 2, height: 2 * a, borderColor: colors.background };
+  const stroke = Math.max(1.6, size * 0.075);
+  const R = d * 0.42; // radius of the two rings the seam is cut from
+  const L = d * 0.33; // half the seam's length
+  const clipW = d * 0.22;
+  const ring = { position: "absolute" as const, width: 2 * R, height: 2 * R, borderRadius: R, borderWidth: stroke, borderColor: colors.background };
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      <View
-        style={{
-          width: d, height: d, borderRadius: c, backgroundColor: color, overflow: "hidden",
-          transform: [{ rotate: "38deg" }, { scaleX: BEAN_SQUEEZE }],
-        }}
-      >
-        <View style={[half, { top, left: c - a - stroke / 2, borderLeftWidth: stroke, borderTopLeftRadius: a, borderBottomLeftRadius: a }]} />
-        <View style={[half, { top: top + 2 * a - stroke / 2, left: c - stroke / 2, borderRightWidth: stroke, borderTopRightRadius: a, borderBottomRightRadius: a }]} />
+      <View style={{ width: d, height: d, transform: [{ rotate: "38deg" }] }}>
+        <View style={{ ...StyleSheet.absoluteFill, borderRadius: c, backgroundColor: color, transform: [{ scaleX: BEAN_SQUEEZE }] }} />
+        {/* Upper half: the left edge of a ring centred right of the axis, so it bends right. */}
+        <View style={{ position: "absolute", top: c - L, left: c - stroke, width: clipW, height: L, overflow: "hidden" }}>
+          <View style={[ring, { left: stroke / 2, top: L - R }]} />
+        </View>
+        {/* Lower half: the right edge of a ring centred left of the axis, so it bends left. */}
+        <View style={{ position: "absolute", top: c, left: c + stroke - clipW, width: clipW, height: L, overflow: "hidden" }}>
+          <View style={[ring, { left: clipW - 2 * R - stroke / 2, top: -R }]} />
+        </View>
       </View>
     </View>
   );
