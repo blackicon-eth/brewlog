@@ -26,7 +26,7 @@ export { BookIcon, type BookIconProps } from "./BookIcon";
 export { AppModalProvider, useAppModal, type AppModalApi, type ConfirmOptions } from "./AppModal";
 export { NaturalLanguageIntake, type NaturalLanguageIntakeProps } from "./NaturalLanguageIntake";
 export { TabBar, type TabItem, type TabBarProps } from "./TabBar";
-export { HomeIcon, BeanIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabIconProps } from "./TabIcons";
+export { BeanIcon, BagIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabIconProps } from "./TabIcons";
 export { ComingSoon, type ComingSoonProps } from "./ComingSoon";
 export { ToolCard, type ToolCardProps } from "./ToolCard";
 export { PhotoViewer } from "./PhotoViewer";

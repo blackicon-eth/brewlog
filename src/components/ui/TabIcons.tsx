@@ -7,38 +7,64 @@ import { colors, fonts } from "../../design/tokens";
 // ~24px; `color` drives the active/inactive state from the bar.
 export type TabIconProps = { size?: number; color: string };
 
-// Home — a little house: an overhanging roof over a square body.
-export function HomeIcon({ size = 24, color }: TabIconProps) {
-  const roofW = size * 0.84;
-  const bodyW = size * 0.6;
+// Home (the coffee shelf) — a roasted bean: a slim tilted oval with its seam as one even,
+// gently curved cut. The seam is the edge of a large ring, clipped by the bean, so the cut
+// keeps the same width end to end; it's stroked in the bar's own colour, so it reads as a
+// cut in both the muted and the active ink.
+export function BeanIcon({ size = 24, color }: TabIconProps) {
+  const w = size * 0.58;
+  const h = size * 0.94;
+  const stroke = Math.max(1.6, size * 0.08);
+  const ring = h * 1.5;
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderLeftWidth: roofW / 2,
-          borderRightWidth: roofW / 2,
-          borderBottomWidth: size * 0.4,
-          borderLeftColor: "transparent",
-          borderRightColor: "transparent",
-          borderBottomColor: color,
-        }}
-      />
-      <View style={{ width: bodyW, height: size * 0.4, marginTop: -1, backgroundColor: color, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
+      <View style={{ width: w, height: h, borderRadius: w, backgroundColor: color, overflow: "hidden", transform: [{ rotate: "40deg" }] }}>
+        <View
+          style={{
+            position: "absolute", width: ring, height: ring, borderRadius: ring,
+            borderWidth: stroke, borderColor: colors.background,
+            top: (h - ring) / 2, left: w * 0.62 - ring,
+          }}
+        />
+      </View>
     </View>
   );
 }
 
-// Roasters — a coffee bean: a tilted oval split by its centre crease. The crease is painted
-// in the bar's own colour, so it reads as a cut in both the muted and the active ink.
-export function BeanIcon({ size = 24, color }: TabIconProps) {
-  const w = size * 0.6;
-  const h = size * 0.86;
+// Roasters — a coffee bag: a heat-sealed pouch whose top edge is the sawtooth crimp every
+// roastery bag has, with a bean cut into the front as its label. Cut-outs are in the bar's
+// own colour, like the bean's seam.
+export function BagIcon({ size = 24, color }: TabIconProps) {
+  const bodyW = size * 0.7;
+  const teeth = 4;
+  const toothW = bodyW / teeth;
+  const toothH = size * 0.11;
+  const beanW = size * 0.22;
+  const beanH = size * 0.34;
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      <View style={{ width: w, height: h, borderRadius: w, backgroundColor: color, alignItems: "center", justifyContent: "center", transform: [{ rotate: "35deg" }] }}>
-        <View style={{ width: size * 0.09, height: h * 0.72, borderRadius: size, backgroundColor: colors.background, transform: [{ rotate: "-8deg" }] }} />
+      <View style={{ flexDirection: "row" }}>
+        {Array.from({ length: teeth }, (_, i) => (
+          <View
+            key={i}
+            style={{
+              width: 0, height: 0,
+              borderLeftWidth: toothW / 2, borderRightWidth: toothW / 2, borderBottomWidth: toothH,
+              borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: color,
+            }}
+          />
+        ))}
+      </View>
+      <View
+        style={{
+          width: bodyW, height: size * 0.74, marginTop: -0.5,
+          borderBottomLeftRadius: size * 0.12, borderBottomRightRadius: size * 0.12,
+          backgroundColor: color, alignItems: "center", justifyContent: "center",
+        }}
+      >
+        <View style={{ width: beanW, height: beanH, borderRadius: beanW, backgroundColor: colors.background, alignItems: "center", justifyContent: "center", transform: [{ rotate: "35deg" }] }}>
+          <View style={{ width: Math.max(1.2, size * 0.05), height: beanH * 0.72, borderRadius: size, backgroundColor: color }} />
+        </View>
       </View>
     </View>
   );
