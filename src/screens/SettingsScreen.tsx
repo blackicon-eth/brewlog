@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
   changeText: { color: colors.primary },
 
   // Model picker sheet
-  pickerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(44,22,14,0.45)" },
+  pickerBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(44,22,14,0.45)" },
   pickerHost: { flex: 1, justifyContent: "flex-end" },
   pickerSheet: {
     backgroundColor: colors.background,

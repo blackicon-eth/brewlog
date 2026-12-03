@@ -19,8 +19,8 @@ npm test                                   # all Jest tests (pure logic, no devi
 npx jest src/lib/__tests__/ratio.test.ts   # one test file
 npx jest -t "rejects a newer version"      # one test by name
 npx tsc --noEmit                           # typecheck — keep this clean
-npm install                                # postinstall applies QVAC workarounds (see README Notes)
-npm run prebuild                           # expo prebuild + strip bare-posix addon
+npm install
+npm run prebuild                           # expo prebuild (QVAC's plugin wires the native side)
 npx expo run:android                       # native build + install + Metro (device must be on adb)
 npx expo start                             # Metro only (debug builds load JS from it via adb reverse)
 ```
@@ -39,9 +39,11 @@ troubleshooting table for the known QVAC/bare-kit build failures.
   rebuild and risks the fragile QVAC native setup. Use built-ins: RN `Animated`,
   `PanResponder`, `KeyboardAvoidingView` — no reanimated/gesture-handler/svg. Check whether
   an already-installed Expo package covers the need before proposing anything new.
-- **Version pins are load-bearing** (see README "Notes"): `react-native-bare-kit` 0.14.5
-  (0.15.0 crashes at startup), model `QWEN3_1_7B_INST_Q4` (4B gets OOM-killed on 8 GB
-  phones), and the two `scripts/fix-*.js` workarounds run by postinstall/prebuild.
+- **Model memory is load-bearing** (see README "Notes"): default `QWEN3_1_7B_INST_Q4` (4B
+  gets OOM-killed on 8 GB phones); keep the RAM floors in `src/lib/aiModels.ts`. Don't gate
+  loads on the SDK's fit check (`modelFitPolicy: "refuse"`): it under-counts Android's
+  reclaimable memory and refuses the 1.7B on an 8 GB phone. The NDK is pinned to 29 by QVAC's
+  config plugin — don't override it back to React Native's 27.1.
 
 ## Architecture
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView,
-  StyleSheet, TextInput, View,
+  StyleSheet, Text, TextInput, View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,6 +14,7 @@ import { AppText, ChatBubble, PillButton } from "../components/ui";
 import { colors, fonts, radii, spacing, screenTopGap } from "../design/tokens";
 import { getDb } from "../db/database";
 import { listCoffeesWithStats } from "../db/coffees";
+import { thoughtTail } from "../lib/thoughtTail";
 
 // One visible turn. `pending` marks the assistant bubble that's currently being generated (or
 // waited on); `error` flips it to a cherry failure note. The whole list lives in component
@@ -44,6 +45,12 @@ export function ChatScreen() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [generating, setGenerating] = useState(false);
+  // Live end of the model's reasoning while the answer hasn't started — Qwen3 can think for
+  // a minute and more on a phone, and a bare spinner that long reads as a freeze. Tokens are
+  // buffered and flushed at most every 250 ms so the thread doesn't re-render per token.
+  const [thought, setThought] = useState("");
+  const thoughtBuf = useRef("");
+  const thoughtTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mirrors read inside the async send loop (which captures stale state).
   const turnsRef = useRef<Turn[]>([]);
@@ -126,6 +133,15 @@ export function ChatScreen() {
 
         const run = runAdvice(history, {
           onContent: (t) => patch(botId, (b) => ({ ...b, content: b.content + t })),
+          onThinking: (t) => {
+            thoughtBuf.current += t;
+            if (!thoughtTimer.current) {
+              thoughtTimer.current = setTimeout(() => {
+                thoughtTimer.current = null;
+                setThought(thoughtTail(thoughtBuf.current));
+              }, 250);
+            }
+          },
         });
         gen.cancel = run.cancel;
         await run.done;
@@ -139,6 +155,10 @@ export function ChatScreen() {
           patch(botId, (b) => ({ ...b, error: true, content: b.content || msg }));
         }
       } finally {
+        clearTimeout(thoughtTimer.current ?? undefined);
+        thoughtTimer.current = null;
+        thoughtBuf.current = "";
+        setThought("");
         // If it was stopped before a single token landed, drop the empty assistant bubble.
         setTurns((prev) =>
           prev.flatMap((t) => {
@@ -244,10 +264,17 @@ export function ChatScreen() {
                 return (
                   <View key={turn.id} style={styles.typingRow}>
                     <View style={styles.typingBubble}>
-                      <ActivityIndicator size="small" color={colors.secondary} />
-                      <AppText variant="bodyMd" style={styles.typingText}>
-                        {status === "ready" ? dict.chat.thinking : dict.chat.waking}
-                      </AppText>
+                      <View style={styles.typingHead}>
+                        <ActivityIndicator size="small" color={colors.secondary} />
+                        <AppText variant="bodyMd" style={styles.typingText}>
+                          {status === "ready" ? dict.chat.thinking : dict.chat.waking}
+                        </AppText>
+                      </View>
+                      {thought ? (
+                        <Text numberOfLines={2} textBreakStrategy="simple" style={styles.thought}>
+                          {thought}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
                 );
@@ -329,9 +356,8 @@ const styles = StyleSheet.create({
   thread: { paddingHorizontal: spacing.container, paddingTop: 6, paddingBottom: spacing.stack },
   typingRow: { width: "100%", alignItems: "flex-start", marginTop: spacing.gutter },
   typingBubble: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    maxWidth: "88%",
+    gap: 8,
     backgroundColor: colors.surfaceLowest,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
@@ -340,7 +366,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 12,
   },
+  typingHead: { flexDirection: "row", alignItems: "center", gap: 10 },
   typingText: { color: colors.secondary },
+  // The reasoning trace's voice from the advisor sheet (ReasoningDisclosure): quiet italic.
+  thought: {
+    fontFamily: fonts.sans,
+    fontStyle: "italic",
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.onSurfaceVariant,
+  },
 
   // Empty canvas
   emptyWrap: { flex: 1, justifyContent: "center", paddingHorizontal: spacing.container, paddingBottom: 40 },

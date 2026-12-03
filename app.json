@@ -6,12 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#fff8f6"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.brewlog"
@@ -21,7 +15,6 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#fff8f6"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.brewlog"
     },
@@ -37,7 +30,12 @@
           }
         }
       ],
-      "@qvac/sdk/expo-plugin",
+      [
+        "@qvac/sdk/expo-plugin",
+        {
+          "installMissingPrebuilds": true
+        }
+      ],
       "expo-sqlite",
       "expo-font",
       [
@@ -45,6 +43,16 @@
         {
           "photosPermission": "Brewlog uses your photos to add bag shots to a coffee.",
           "cameraPermission": "Brewlog uses the camera to take a photo of your coffee bag."
+        }
+      ],
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#fff8f6",
+          "imageWidth": 200
         }
       ]
     ]

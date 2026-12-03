@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.18 },
   // Tag pinned dead-center over the dimmed card content.
   soonOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },
