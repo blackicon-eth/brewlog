@@ -211,7 +211,7 @@ export function AppModalProvider({ children }: { children: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.container },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(44,22,14,0.45)" },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(44,22,14,0.45)" },
   card: {
     width: "100%",
     maxWidth: 400,

@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
+import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from "react-native";
 
 // Stream-following scroll: keep the view pinned to the bottom while new content lands,
 // but the moment the reader scrolls up past `threshold`, stop following — they're reading
@@ -15,7 +15,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-
 // Attach ALL returned handlers, plus a moderate `scrollEventThrottle` (48) — 16 floods
 // the JS thread with events exactly while it's busiest rendering the stream.
 export function useStickyScroll(threshold = 80) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
   const interacting = useRef(false); // finger down, or fling still travelling
 

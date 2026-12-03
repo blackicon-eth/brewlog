@@ -9,7 +9,8 @@ import { AppText, Chevron, SegmentedTabs, SparkGlyph, useAppModal } from "../com
 import { useQvac } from "../qvac/QvacProvider";
 import { useI18n } from "../i18n/LocaleProvider";
 import { type Locale } from "../lib/i18n/t";
-import { AI_MODELS, modelFits, resolveModel, type AiModel } from "../lib/aiModels";
+import { AI_MODELS, modelFits, resolveModel, type AiModel, type FitStatus } from "../lib/aiModels";
+import { assessShelf } from "../qvac/service";
 import { aiModelNote } from "../lib/i18n/labels";
 import { colors, fonts, motion, radii, spacing, screenTopGap } from "../design/tokens";
 import { getDb } from "../db/database";
@@ -336,6 +337,17 @@ function ModelPicker({ visible, selectedId, onSelect, onClose }: {
   const anim = useRef(new Animated.Value(0)).current;
   // Stays mounted through the exit animation, then unmounts.
   const [shown, setShown] = useState(visible);
+  // Live fit verdicts, asked each time the sheet opens (free memory moves). Until they land
+  // — or if the check fails — the rows fall back to the RAM floors alone.
+  const [verdicts, setVerdicts] = useState<Record<string, FitStatus>>({});
+  useEffect(() => {
+    if (!visible) return;
+    let live = true;
+    assessShelf(AI_MODELS.map((m) => m.id))
+      .then((v) => { if (live) setVerdicts(v); })
+      .catch((e) => console.warn("[ModelPicker] fit check failed", e));
+    return () => { live = false; };
+  }, [visible]);
 
   useEffect(() => {
     if (visible) {
@@ -371,7 +383,7 @@ function ModelPicker({ visible, selectedId, onSelect, onClose }: {
               key={m.id}
               model={m}
               active={selectedId === m.id}
-              fits={modelFits(m, Device.totalMemory)}
+              fits={modelFits(m, Device.totalMemory, verdicts[m.id])}
               last={i === AI_MODELS.length - 1}
               onSelect={() => onSelect(m.id)}
             />
@@ -582,7 +594,7 @@ const styles = StyleSheet.create({
   changeText: { color: colors.primary },
 
   // Model picker sheet
-  pickerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(44,22,14,0.45)" },
+  pickerBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(44,22,14,0.45)" },
   pickerHost: { flex: 1, justifyContent: "flex-end" },
   pickerSheet: {
     backgroundColor: colors.background,

@@ -249,7 +249,7 @@ export function BrewsScreen() {
             <View style={styles.footer}>
               <ActivityIndicator color={colors.primary} />
             </View>
-          ) : null
+          ) : undefined
         }
         renderSectionHeader={({ section }) => {
           const isFirst = section.key === sections[0]?.key;
@@ -281,7 +281,7 @@ export function BrewsScreen() {
                 </AppText>
               </View>
             )
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index, section }) => (
           <BrewListRow

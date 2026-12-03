@@ -143,7 +143,7 @@ export function CoffeesScreen() {
                 </AppText>
               </View>
             )
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <CoffeeCard

@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, alignItems: "center", gap: 5, paddingVertical: 2 },
   iconBox: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
-  iconOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  iconOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   label: { fontFamily: fonts.sansBold, fontSize: 9, lineHeight: 14, letterSpacing: 0.6, textTransform: "uppercase" },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary },
 });

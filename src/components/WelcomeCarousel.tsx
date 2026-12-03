@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Animated, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions,
+  Animated, Image, Pressable, StyleSheet, View, useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -97,7 +98,7 @@ export function WelcomeCarousel() {
   }, [open]);
 
   const scrollX = useRef(new Animated.Value(0)).current;
-  const listRef = useRef<ScrollView>(null);
+  const listRef = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState(0);
 
   const onScroll = useMemo(

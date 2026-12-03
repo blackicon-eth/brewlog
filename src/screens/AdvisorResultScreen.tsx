@@ -251,7 +251,7 @@ export function AdvisorResultScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(44,22,14,0.45)" },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(44,22,14,0.45)" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 32,

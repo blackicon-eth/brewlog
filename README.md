@@ -36,8 +36,8 @@ the phone on Wi-Fi for that first step. To build it yourself, see [Quick start](
 - A **physical** Android device (developed/tested on a Galaxy S23; its 8 GB RAM runs the
   default Qwen3 1.7B comfortably — lower-RAM devices are offered smaller models). QVAC
   uses llama.cpp and does **not** run on emulators/simulators.
-- **JDK 17** (newer JDKs break the React Native 0.81 Gradle build).
-- Node ≥ 22.17, npm ≥ 10.9.
+- **JDK 17** (newer JDKs break the React Native Gradle build).
+- Node ^22.21 or ≥ 24.9 (the QVAC bundler's floor), npm ≥ 10.9.
 - The Android SDK (platform-tools/`adb`); the Gradle build auto-installs the NDK/CMake it
   needs. See [Android setup from scratch](#android-setup-from-scratch) if you don't have these.
 
@@ -47,8 +47,8 @@ If your machine already has JDK 17 + the Android SDK and a phone is connected (`
 shows it):
 
 ```bash
-npm install            # postinstall applies two QVAC workarounds (see Notes)
-npm run prebuild       # = expo prebuild + strip the bare-posix addon (see Notes)
+npm install
+npm run prebuild       # = expo prebuild (QVAC's config plugin wires the native side)
 npx expo run:android   # builds the native app, installs it, starts Metro
 ```
 
@@ -79,7 +79,7 @@ Fedora; adapt the package step for your distro).
 
 ### 1. JDK 17
 
-React Native 0.81 needs JDK **17**. If your distro no longer ships it (e.g. Fedora 44 only has
+React Native needs JDK **17**. If your distro no longer ships it (e.g. Fedora 44 only has
 25/26), install Eclipse Temurin 17 as a tarball in your home dir — no sudo:
 
 ```bash
@@ -122,8 +122,9 @@ java -version && adb --version    # sanity check
 ```
 
 The first Gradle build auto-downloads the rest at the versions the project pins — **NDK
-`27.0.12077973`**, CMake, build-tools, and the SDK platform. To front-load them:
-`sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"`.
+`29.0.14206865`** (QVAC's config plugin sets it; React Native's own NDK 27.1 lacks C++
+runtime symbols QVAC's prebuilds need), CMake, build-tools, and the SDK platform. To front-load
+them: `sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"`.
 
 ### 4. Connect your phone
 
@@ -199,9 +200,8 @@ The advisor**. Once ready, chat, Diagnose, and Best recipe stream token-by-token
 | Gradle "invalid source release" / JDK error | Wrong Java — confirm `java -version` is **17**. |
 | `adb devices` shows `unauthorized` | Unlock phone, accept the USB-debugging prompt. |
 | `Could not find device with name: ip:port` | Don't pass `--device ip:port`; with one phone connected just run `npx expo run:android`. |
-| `:react-native-bare-kit:link` exits **139** | bare-posix still in the addon manifest — run `npm run prebuild` (or `node scripts/fix-addons-manifest.js`). |
-| Startup crash: `TurboModuleRegistry … 'PlatformConstants' could not be found` | bare-kit 0.15.0 regression; this repo pins **0.14.5** (see Notes). Re-run `npm install`. |
-| App self-closes to home a few seconds after "loading 100%" | Out-of-memory: the model is too big for free RAM. Pick a smaller model in Settings; the picker's RAM floors live in `src/lib/aiModels.ts` — don't loosen them without headroom. |
+| App self-closes to home a few seconds after "loading 100%" | Out-of-memory: the model is too big for free RAM. Loads run with `modelFitPolicy: "refuse"`, so a load the SDK projects won't fit fails with a retry instead; if it still happens, pick a smaller model in Settings — the picker's RAM floors live in `src/lib/aiModels.ts`, don't loosen them without headroom. |
+| Native load error mentioning `__cxa_init_primary_exception` | The build used NDK 27.1 instead of 29: re-run `npm run prebuild` so QVAC's plugin pins the NDK ([tetherto/qvac#5976](https://github.com/tetherto/qvac/issues/5976)). |
 | White screen / crash when reopening during dev | Metro isn't running, or you resumed a stale activity. Start Metro (`npx expo start`) and **fully close + reopen** the app (cold start). |
 | App stuck "Downloading…" | Phone needs Wi-Fi for the one-time model fetch; watch the terminal logs. |
 | SDK location not found | Ensure `ANDROID_HOME` is set; `android/local.properties` should contain `sdk.dir`. |
@@ -228,22 +228,22 @@ A pure, Jest-tested core with a thin UI layer on top:
 
 Agent/contributor guide: `AGENTS.md`.
 
-## Notes (QVAC workarounds & versions)
-
-These are pinned/scripted because of upstream QVAC SDK issues found while bringing the app up on
-a real device:
+## Notes (QVAC & model memory)
 
 - **Default model: `QWEN3_1_7B_INST_Q4`** (~1.1 GB). The model shelf and its RAM floors
   live in `src/lib/aiModels.ts` (SDK asset mapping in `src/qvac/modelConfig.ts`): the 4B
   pins ~2.5 GB on the GPU and gets OOM-killed on an 8 GB phone, so it requires 12 GB and
   is never auto-picked.
-- **`react-native-bare-kit` is pinned to `0.14.5`** via a `package.json` `overrides` block.
-  0.15.0's android binary links the platform-private `libnativehelper.so`, which can't load in
-  an app and crashes startup with the `PlatformConstants` error above.
-- **`scripts/fix-bare-posix.js`** (postinstall) creates a placeholder so `expo prebuild`'s
-  verifier passes, and restores QVAC's manifest-aware `link.mjs` after each `npm install`.
-- **`scripts/fix-addons-manifest.js`** (run by `npm run prebuild`) strips `bare-posix` from the
-  generated addon manifest so the native link step doesn't segfault.
+- **Live fit check.** When the model picker opens it asks `assessModelFit` whether each
+  model fits the memory free right now (no download needed) and disables the rows that
+  don't, crediting back the resident model a switch would unload (`verdictsAfterSwap`). The
+  RAM floors stay as the conservative first gate; loads also run with
+  `modelFitPolicy: "refuse"`.
+- **No more workarounds.** Up to SDK 0.13 this repo pinned `react-native-bare-kit` 0.14.5
+  (0.15.0's android binary linked the platform-private `libnativehelper.so`, fixed from 0.15.4)
+  and patched the `bare-posix` prebuild verifier and addon manifest (fixed upstream in
+  [tetherto/qvac#4478](https://github.com/tetherto/qvac/issues/4478)). On SDK 0.25 with
+  bare-kit 0.17 none of that is needed.
 
 `android/`, `ios/`, `qvac/`, and `node_modules/` are gitignored and regenerated by
 `npm install` + `npm run prebuild`.
