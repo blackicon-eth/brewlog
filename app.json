@@ -2,7 +2,7 @@
   "expo": {
     "name": "Brewlog",
     "slug": "brewlog",
-    "version": "1.0.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,8 @@
         "backgroundColor": "#fff8f6"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.brewlog"
+      "package": "com.anonymous.brewlog",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
