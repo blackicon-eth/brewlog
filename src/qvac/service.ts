@@ -1,9 +1,8 @@
 import {
-  assessModelFit, completion, downloadAsset, loadModel, unloadModel, cancel, suspend, resume, state,
+  completion, downloadAsset, loadModel, unloadModel, cancel, suspend, resume, state,
   type ModelProgressUpdate,
 } from "@qvac/sdk";
 import { MODEL_CONFIG, sdkModelFor } from "./modelConfig";
-import { verdictsAfterSwap, type FitStatus } from "../lib/aiModels";
 import type { ChatMessage } from "./advisor";
 
 export type LoadStatus = "idle" | "downloading" | "loading" | "ready" | "error";
@@ -55,10 +54,6 @@ export async function ensureModel(
         modelSrc: src,
         modelType: "llm",
         modelConfig: MODEL_CONFIG,
-        // Reject a load the engine projects won't fit instead of letting Android OOM-kill
-        // the app mid-load (what the 4B did on an 8 GB phone): it surfaces as a normal load
-        // error with the usual retry.
-        modelFitPolicy: "refuse",
         onProgress: (p: ModelProgressUpdate) => onProgress?.(Math.round(p.percentage), "loading"),
       });
       onProgress?.(100, "ready");
@@ -124,14 +119,4 @@ export async function onAppBackground(): Promise<void> {
 }
 export async function onAppForeground(): Promise<void> {
   if ((await state()) === "suspended") await resume();
-}
-
-// Live fit verdict per shelf model, without downloading anything: the SDK sizes each load
-// from the registry description (or the file, when on disk) against free memory, then
-// verdictsAfterSwap credits back the resident model the switch would unload first.
-export async function assessShelf(keys: string[]): Promise<Record<string, FitStatus>> {
-  const result = await assessModelFit({
-    models: keys.map((key) => ({ modelSrc: sdkModelFor(key), modelType: "llm", modelConfig: MODEL_CONFIG })),
-  });
-  return verdictsAfterSwap(keys, result.models, modelId ? loadedKey : null);
 }

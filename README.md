@@ -200,7 +200,7 @@ The advisor**. Once ready, chat, Diagnose, and Best recipe stream token-by-token
 | Gradle "invalid source release" / JDK error | Wrong Java — confirm `java -version` is **17**. |
 | `adb devices` shows `unauthorized` | Unlock phone, accept the USB-debugging prompt. |
 | `Could not find device with name: ip:port` | Don't pass `--device ip:port`; with one phone connected just run `npx expo run:android`. |
-| App self-closes to home a few seconds after "loading 100%" | Out-of-memory: the model is too big for free RAM. Loads run with `modelFitPolicy: "refuse"`, so a load the SDK projects won't fit fails with a retry instead; if it still happens, pick a smaller model in Settings — the picker's RAM floors live in `src/lib/aiModels.ts`, don't loosen them without headroom. |
+| App self-closes to home a few seconds after "loading 100%" | Out-of-memory: the model is too big for free RAM. Pick a smaller model in Settings; the picker's RAM floors live in `src/lib/aiModels.ts` — don't loosen them without headroom. |
 | Native load error mentioning `__cxa_init_primary_exception` | The build used NDK 27.1 instead of 29: re-run `npm run prebuild` so QVAC's plugin pins the NDK ([tetherto/qvac#5976](https://github.com/tetherto/qvac/issues/5976)). |
 | White screen / crash when reopening during dev | Metro isn't running, or you resumed a stale activity. Start Metro (`npx expo start`) and **fully close + reopen** the app (cold start). |
 | App stuck "Downloading…" | Phone needs Wi-Fi for the one-time model fetch; watch the terminal logs. |
@@ -234,11 +234,11 @@ Agent/contributor guide: `AGENTS.md`.
   live in `src/lib/aiModels.ts` (SDK asset mapping in `src/qvac/modelConfig.ts`): the 4B
   pins ~2.5 GB on the GPU and gets OOM-killed on an 8 GB phone, so it requires 12 GB and
   is never auto-picked.
-- **Live fit check.** When the model picker opens it asks `assessModelFit` whether each
-  model fits the memory free right now (no download needed) and disables the rows that
-  don't, crediting back the resident model a switch would unload (`verdictsAfterSwap`). The
-  RAM floors stay as the conservative first gate; loads also run with
-  `modelFitPolicy: "refuse"`.
+- **Why not the SDK's fit check.** `assessModelFit` / `modelFitPolicy: "refuse"` judge a load
+  against roughly `MemAvailable`, which on Android leaves out the memory the system reclaims
+  from cached background apps: on the Galaxy S23 it refused the 1.7B ("needs 1886 MiB of 1527
+  MiB free") although that model loads and runs fine there. The app keeps the RAM floors and
+  the SDK's default `"log"` policy.
 - **No more workarounds.** Up to SDK 0.13 this repo pinned `react-native-bare-kit` 0.14.5
   (0.15.0's android binary linked the platform-private `libnativehelper.so`, fixed from 0.15.4)
   and patched the `bare-posix` prebuild verifier and addon manifest (fixed upstream in

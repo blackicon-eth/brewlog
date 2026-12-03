@@ -40,9 +40,10 @@ troubleshooting table for the known QVAC/bare-kit build failures.
   `PanResponder`, `KeyboardAvoidingView` — no reanimated/gesture-handler/svg. Check whether
   an already-installed Expo package covers the need before proposing anything new.
 - **Model memory is load-bearing** (see README "Notes"): default `QWEN3_1_7B_INST_Q4` (4B
-  gets OOM-killed on 8 GB phones); keep the RAM floors in `src/lib/aiModels.ts`, the
-  picker's `assessModelFit` check, and `modelFitPolicy: "refuse"` on loads. The NDK is pinned
-  to 29 by QVAC's config plugin — don't override it back to React Native's 27.1.
+  gets OOM-killed on 8 GB phones); keep the RAM floors in `src/lib/aiModels.ts`. Don't gate
+  loads on the SDK's fit check (`modelFitPolicy: "refuse"`): it under-counts Android's
+  reclaimable memory and refuses the 1.7B on an 8 GB phone. The NDK is pinned to 29 by QVAC's
+  config plugin — don't override it back to React Native's 27.1.
 
 ## Architecture
 
