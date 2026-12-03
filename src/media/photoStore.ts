@@ -24,7 +24,10 @@ async function processAndSave(srcUri: string): Promise<SavedPhoto> {
 
   const dest = new File(photoDir(), `${id}.jpg`);
   if (dest.exists) dest.delete();
-  new File(result.uri).copy(dest);
+  // copy/move are async since expo-file-system 58: an un-awaited copy races the delete
+  // below and leaves no file. Copy rather than move, so the file is created under the
+  // app's own files dir instead of keeping the cache dir's ownership (cache quota).
+  await new File(result.uri).copy(dest);
   // Reclaim the manipulator's cache-dir temp output now that it's copied into place.
   try {
     new File(result.uri).delete();
