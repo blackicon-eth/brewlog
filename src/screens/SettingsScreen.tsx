@@ -17,6 +17,7 @@ import { listCoffees } from "../db/coffees";
 import { countAllBrews, listAllBrews } from "../db/brews";
 import { listAllPhotos } from "../db/coffeePhotos";
 import { listAllRecipes } from "../db/recipes";
+import { listRoasters } from "../db/roasters";
 import { ledgerFilename, parseLedgerFile, serializeLedger } from "../lib/ledgerFile";
 import { emitLedgerReplaced } from "../lib/ledgerEvents";
 import { replaceLedger } from "../db/importLedger";
@@ -87,6 +88,7 @@ export function SettingsScreen() {
         const brews = await listAllBrews(db);
         const allPhotos = await listAllPhotos(db);
         const recipes = await listAllRecipes(db);
+        const roasters = await listRoasters(db);
         const ledgerPhotos = [];
         for (const p of allPhotos) {
           let dataBase64: string;
@@ -109,7 +111,7 @@ export function SettingsScreen() {
         let file: InstanceType<typeof File>;
         try {
           file = dest.dir.createFile(name, "application/json") as InstanceType<typeof File>;
-          file.write(serializeLedger(coffees, brews, new Date().toISOString(), ledgerPhotos, recipes));
+          file.write(serializeLedger(coffees, brews, new Date().toISOString(), ledgerPhotos, recipes, roasters));
         } catch (e) {
           // A remembered folder can go stale in ways `exists` misses — forget it so the
           // next attempt asks for a folder again.
@@ -195,6 +197,7 @@ export function SettingsScreen() {
               brews: parsed.payload.brews,
               photos: written,
               recipes: parsed.payload.recipes,
+              roasters: parsed.payload.roasters,
             });
           } catch (e) {
             // Roll back only the files we just wrote (skip any that overwrote an existing

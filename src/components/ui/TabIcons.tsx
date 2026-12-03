@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { fonts } from "../../design/tokens";
+import { colors, fonts } from "../../design/tokens";
 
 // Zero-dependency tab glyphs, hand-drawn from Views (same approach as Chevron/ClockIcon)
 // so the bar carries no icon-library weight. Each is a filled silhouette that reads at
@@ -26,6 +26,20 @@ export function HomeIcon({ size = 24, color }: TabIconProps) {
         }}
       />
       <View style={{ width: bodyW, height: size * 0.4, marginTop: -1, backgroundColor: color, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }} />
+    </View>
+  );
+}
+
+// Roasters — a coffee bean: a tilted oval split by its centre crease. The crease is painted
+// in the bar's own colour, so it reads as a cut in both the muted and the active ink.
+export function BeanIcon({ size = 24, color }: TabIconProps) {
+  const w = size * 0.6;
+  const h = size * 0.86;
+  return (
+    <View style={[styles.box, { width: size, height: size }]}>
+      <View style={{ width: w, height: h, borderRadius: w, backgroundColor: color, alignItems: "center", justifyContent: "center", transform: [{ rotate: "35deg" }] }}>
+        <View style={{ width: size * 0.09, height: h * 0.72, borderRadius: size, backgroundColor: colors.background, transform: [{ rotate: "-8deg" }] }} />
+      </View>
     </View>
   );
 }

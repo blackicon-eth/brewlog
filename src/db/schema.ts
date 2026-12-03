@@ -1,9 +1,21 @@
-// CREATE statements only. Foreign-key enforcement is enabled per-connection
-// at runtime (PRAGMA foreign_keys = ON) in database.ts and testdb.ts.
+// CREATE statements only (fresh installs). Existing installs are brought forward by
+// migrate.ts, which also owns anything that depends on a column added later (indexes,
+// backfills). Foreign-key enforcement is enabled per-connection at runtime
+// (PRAGMA foreign_keys = ON) in database.ts and testdb.ts.
 export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS roasters (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  location TEXT,
+  website TEXT,
+  notes TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_roasters_name ON roasters(name COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS coffees (
   id TEXT PRIMARY KEY NOT NULL,
   roaster TEXT NOT NULL,
+  roaster_id TEXT REFERENCES roasters(id),
   name TEXT NOT NULL,
   origin TEXT,
   process TEXT,
@@ -30,6 +42,9 @@ CREATE TABLE IF NOT EXISTS brews (
   filter_type TEXT,
   preheat INTEGER,
   heat TEXT,
+  swirl TEXT,
+  tds REAL,
+  ey REAL,
   acidity INTEGER,
   sweetness INTEGER,
   bitterness INTEGER,

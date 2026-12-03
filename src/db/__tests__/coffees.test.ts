@@ -8,11 +8,11 @@ const coffee = (over: Partial<Coffee> = {}): Coffee => ({
   roastLevel: "light", roastDate: "2026-06-10", notes: "blackcurrant", archived: false, createdAt: 100, ...over,
 });
 
-it("creates and reads a coffee", async () => {
+it("creates and reads a coffee, filed under its roaster", async () => {
   const db = await makeTestDb();
   await createCoffee(db, coffee());
   const got = await getCoffee(db, "c1");
-  expect(got).toEqual(coffee());
+  expect(got).toEqual({ ...coffee(), roasterId: expect.any(String) });
 });
 
 it("lists newest first", async () => {

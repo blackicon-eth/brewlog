@@ -1,9 +1,24 @@
-import type { BrewMethodId, MokaHeat } from "../lib/brewMethods";
+import type { BrewMethodId, MokaHeat, Swirl } from "../lib/brewMethods";
 
 // Camel-case domain models used throughout the app.
+export type Roaster = {
+  id: string;
+  name: string;
+  location?: string | null; // free text, e.g. "Milan, Italy"
+  website?: string | null;
+  notes?: string | null;
+  createdAt: number;
+};
+
 export type Coffee = {
   id: string;
+  // The roaster's name. On disk it mirrors roasters.name (kept in sync by the data layer),
+  // so every read that shows a coffee can stay a single-table query.
   roaster: string;
+  // Which roaster this bag belongs to. Absent on a coffee that hasn't been written yet:
+  // createCoffee/updateCoffee then resolve `roaster` (the name) to an existing roaster,
+  // or file a new one.
+  roasterId?: string | null;
   name: string;
   origin?: string | null;
   process?: string | null;
@@ -31,6 +46,9 @@ export type Brew = {
   filterType?: string | null;
   preheat?: boolean | null;
   heat?: MokaHeat | null;
+  swirl?: Swirl | null;  // pour-over only: the final swirl after the last pour
+  tds?: number | null;   // refractometer reading, percent
+  ey?: number | null;    // extraction yield, percent
   acidity?: number | null;
   sweetness?: number | null;
   bitterness?: number | null;
@@ -58,8 +76,12 @@ export type NewCoffee = Omit<Coffee, "id" | "createdAt">;
 export type NewBrew = Omit<Brew, "id" | "ratio" | "createdAt">;
 
 // Snake-case shapes as returned from SQLite.
+export type RoasterRow = {
+  id: string; name: string; location: string | null; website: string | null;
+  notes: string | null; created_at: number;
+};
 export type CoffeeRow = {
-  id: string; roaster: string; name: string;
+  id: string; roaster: string; roaster_id: string | null; name: string;
   origin: string | null; process: string | null; roast_level: string | null;
   roast_date: string | null; notes: string | null; archived: number; created_at: number;
 };
@@ -69,6 +91,7 @@ export type BrewRow = {
   grind: string | null; water_temp_c: number | null; dripper: string | null;
   pours: number | null; pour_interval_s: number | null; total_time_s: number | null;
   filter_type: string | null; preheat: number | null; heat: string | null;
+  swirl: string | null; tds: number | null; ey: number | null;
   acidity: number | null; sweetness: number | null; bitterness: number | null;
   body: number | null; clarity: number | null; rating: number | null;
   notes: string | null; created_at: number;

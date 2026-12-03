@@ -20,8 +20,12 @@ the best recipe per bean. Everything runs locally — no cloud, no account.
 
 - **Journal** — coffees (each with photos) and their brews across four methods (filter,
   French press, moka, espresso): dose, water, ratio, grind, temperature, time, rating,
-  tasting notes. Keep a per-method **recipe** page per coffee. Deleting a coffee removes its
-  brews, photos, and recipes.
+  tasting notes, the pour-over's final swirl, and optional refractometer readings (TDS and
+  extraction yield; espresso can derive EY from its yield). Keep a per-method **recipe**
+  page per coffee. Deleting a coffee removes its brews, photos, and recipes.
+- **Roasters** — every roaster in the ledger on its own tab, with its bags, brew count,
+  average rating, location, website, and notes. Coffees file under a roaster as you type
+  its name.
 - **AI assistant** (opt-in, fully on-device) — freeform chat, "Autofill with AI" on the
   coffee/brew forms, per-brew **Diagnose**, and a **Best recipe** per bean. A model
   picker in Settings offers Qwen3 0.6B–4B and Llama 3.2 1B; models too big for the
@@ -29,8 +33,8 @@ the best recipe per bean. Everything runs locally — no cloud, no account.
 - **Tools** — deterministic offline calculators: **Brew Ratio**, a guided **Brew
   Timer**, the **4:6 Method** planner, **Extraction Yield**, and the **Coffee
   Compass** taste-troubleshooting chart.
-- **Your data** — export the whole ledger (coffees, brews, photos, and recipes) to a
-  versioned JSON file and import it back (validated, all-or-nothing replace).
+- **Your data** — export the whole ledger (roasters, coffees, brews, photos, and recipes) to
+  a versioned JSON file and import it back (validated, all-or-nothing replace).
 - **Two languages** — English and Italian, switchable live in Settings (first launch
   follows the device locale). The assistant itself always speaks English.
 
@@ -169,7 +173,7 @@ npx expo run:android   # first native build takes several minutes
 
 ### 6. First launch
 
-The app opens on a one-time welcome carousel: a cover, a plate for each of the five tabs
+The app opens on a one-time welcome carousel: a cover, a plate for each of the six tabs
 (bundled device screenshots, English and Italian), and a closing offer to enable the
 assistant (the download then continues in the background; the Chat tab shows progress).
 Decline and Brewlog is a plain journal — enable the assistant any time in **Settings →
@@ -179,7 +183,7 @@ The advisor**. Once ready, chat, Diagnose, and Best recipe stream token-by-token
 
 - [ ] A fresh install opens the welcome carousel exactly once; both closing choices land
       in the app, and later launches skip straight to it.
-- [ ] App launches to the Home ledger; all five tabs (Home, Brews, Chat, Tools, Settings)
+- [ ] App launches to the Home ledger; all six tabs (Home, Roasters, Brews, Chat, Tools, Settings)
       switch instantly with no flicker.
 - [ ] Add / edit / delete a coffee.
 - [ ] Attach, reorder, and remove photos on a coffee; tap a photo to open it full-screen.
@@ -224,14 +228,15 @@ A pure, Jest-tested core with a thin UI layer on top:
 - `src/lib` — pure helpers: ratio and tool math, brew formatting, the ledger file
   format/validation, the cross-tab `ledgerEvents` pub-sub.
 - `src/db` — SQLite schema + data layer behind a minimal async `Db` interface (tested via
-  an in-memory `better-sqlite3` adapter). `coffees` cascades to `brews`, `coffee_photos`,
-  and per-method `recipes`; `importLedger.ts` replaces the ledger in one transaction.
+  an in-memory `better-sqlite3` adapter). `roasters` hold `coffees`, which cascade to
+  `brews`, `coffee_photos`, and per-method `recipes`; `migrate.ts` brings older ledgers
+  forward on open; `importLedger.ts` replaces the ledger in one transaction.
 - `src/media` — coffee photo files on device (`photoStore.ts`: write/read/delete),
   embedded as base64 in the ledger export and restored on import.
 - `src/qvac` — all `@qvac/sdk` use: serialized model lifecycle (`service.ts`), React
   context + persisted AI settings (`QvacProvider.tsx`), pure prompt builders.
 - `src/screens` — a native-stack root over `MainTabs`, a hand-rolled tab container that
-  keeps all five tabs mounted (so tab switches never fire navigation focus — cross-tab
+  keeps all six tabs mounted (so tab switches never fire navigation focus — cross-tab
   refreshes go through `ledgerEvents`). Each tool under `src/screens/tools/` is its own
   module, assembled in `registry.ts`.
 - `src/components/ui` + `src/design/tokens.ts` — hand-styled UI kit on shared design

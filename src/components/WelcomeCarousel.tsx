@@ -13,19 +13,20 @@ import { useI18n } from "../i18n/LocaleProvider";
 import { colors, fonts, motion, radii, spacing } from "../design/tokens";
 
 // The ledger's frontispiece: a full-page, once-only welcome that reads like the opening
-// pages of a printed journal. A cover, five tipped-in "plates" (one per tab, a framed
+// pages of a printed journal. A cover, six tipped-in "plates" (one per tab, a framed
 // screenshot with a letterpress caption), and a closing page that asks the one question
 // the app has — whether to bring the assistant along. Replaces the old centered modal.
 //
 // Rendered as an overlay above the navigator (not a route): the app mounts beneath it,
 // so finishing is a single fade with no navigation hand-off.
 
-// The five plates, in navbar order. Screenshots live in assets/welcome/<locale> (captured
+// The six plates, in navbar order. Screenshots live in assets/welcome/<locale> (captured
 // from a real device in both languages, status bar and gesture pill cropped off); the tab
 // caption resolves from the tabs.* dictionary so it always matches the navbar wording.
 const PLATE_IMAGES: Record<"en" | "it", Record<string, number>> = {
   en: {
     home: require("../../assets/welcome/en/home.png"),
+    roasters: require("../../assets/welcome/en/roasters.png"),
     brews: require("../../assets/welcome/en/brews.png"),
     chat: require("../../assets/welcome/en/chat.png"),
     tools: require("../../assets/welcome/en/tools.png"),
@@ -33,6 +34,7 @@ const PLATE_IMAGES: Record<"en" | "it", Record<string, number>> = {
   },
   it: {
     home: require("../../assets/welcome/it/home.png"),
+    roasters: require("../../assets/welcome/it/roasters.png"),
     brews: require("../../assets/welcome/it/brews.png"),
     chat: require("../../assets/welcome/it/chat.png"),
     tools: require("../../assets/welcome/it/tools.png"),
@@ -40,9 +42,9 @@ const PLATE_IMAGES: Record<"en" | "it", Record<string, number>> = {
   },
 };
 
-const PLATE_KEYS = ["home", "brews", "chat", "tools", "settings"] as const;
+const PLATE_KEYS = ["home", "roasters", "brews", "chat", "tools", "settings"] as const;
 
-const NUMERALS = ["I", "II", "III", "IV", "V"] as const;
+const NUMERALS = ["I", "II", "III", "IV", "V", "VI"] as const;
 const PAGE_COUNT = PLATE_KEYS.length + 2; // cover + plates + closing
 const LAST = PAGE_COUNT - 1;
 

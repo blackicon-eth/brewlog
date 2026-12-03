@@ -1,6 +1,7 @@
 export { AppText, type TextVariant } from "./AppText";
 export { Card } from "./Card";
 export { CoffeeCard, type CoffeeCardProps } from "./CoffeeCard";
+export { RoasterCard, type RoasterCardProps } from "./RoasterCard";
 export { RatingChip, type RatingChipProps } from "./RatingChip";
 export { BrewLogRow, type BrewLogRowProps } from "./BrewLogRow";
 export { BrewListRow, type BrewListRowProps } from "./BrewListRow";
@@ -25,7 +26,7 @@ export { BookIcon, type BookIconProps } from "./BookIcon";
 export { AppModalProvider, useAppModal, type AppModalApi, type ConfirmOptions } from "./AppModal";
 export { NaturalLanguageIntake, type NaturalLanguageIntakeProps } from "./NaturalLanguageIntake";
 export { TabBar, type TabItem, type TabBarProps } from "./TabBar";
-export { HomeIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabIconProps } from "./TabIcons";
+export { HomeIcon, BeanIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabIconProps } from "./TabIcons";
 export { ComingSoon, type ComingSoonProps } from "./ComingSoon";
 export { ToolCard, type ToolCardProps } from "./ToolCard";
 export { PhotoViewer } from "./PhotoViewer";

@@ -1,5 +1,5 @@
 import type { ChatMessage } from "./advisor";
-import { isBrewMethodId, type BrewMethodId, type MokaHeat } from "../lib/brewMethods";
+import { isBrewMethodId, isSwirl, type BrewMethodId, type MokaHeat, type Swirl } from "../lib/brewMethods";
 
 // Pull the first balanced {...} object out of an LLM reply that may include code
 // fences, <think> remnants, or surrounding prose. Returns null if none parses to an object.
@@ -54,13 +54,16 @@ export type BrewIntake = {
   method?: BrewMethodId;
   doseG?: number; waterG?: number; grind?: string; waterTempC?: number;
   pours?: number; pourIntervalS?: number; totalTimeS?: number;
-  filterType?: "white" | "unbleached"; preheat?: boolean; heat?: MokaHeat; notes?: string;
+  filterType?: "white" | "unbleached"; preheat?: boolean; heat?: MokaHeat; swirl?: Swirl;
+  tds?: number; ey?: number; notes?: string;
 };
 
 const BREW_KEYS_DOC =
   'method ("filter", "french_press", "moka" or "espresso"), doseG, waterG, grind, waterTempC, ' +
   'pours, pourIntervalS, totalTimeS, filterType ("white" or "unbleached"), ' +
-  'preheat (true/false, moka only), heat ("low", "medium" or "high", moka only), notes';
+  'preheat (true/false, moka only), heat ("low", "medium" or "high", moka only), ' +
+  'swirl (final swirl or Rao spin after the last pour: "none", "light", "medium" or "strong", filter only), ' +
+  "tds (refractometer TDS percent), ey (extraction yield percent), notes";
 
 export function buildBrewIntakePrompt(text: string): ChatMessage[] {
   const system = [
@@ -68,7 +71,7 @@ export function buildBrewIntakePrompt(text: string): ChatMessage[] {
     `Return ONLY a JSON object with these keys: ${BREW_KEYS_DOC}.`,
     "Use null for anything not stated. Do not invent values.",
     'V60 and other paper-filter drippers count as method "filter". filterType may only be "white" or "unbleached".',
-    "doseG, waterG, waterTempC, pours, pourIntervalS, totalTimeS are numbers.",
+    "doseG, waterG, waterTempC, pours, pourIntervalS, totalTimeS, tds, ey are numbers.",
     "For espresso, waterG is the beverage yield out in grams.",
     "notes holds any leftover taste/descriptive prose. Do not rate the taste.",
   ].join("\n");
@@ -99,6 +102,9 @@ export function parseBrewIntake(raw: string): BrewIntake {
   if (typeof o.preheat === "boolean") out.preheat = o.preheat;
   const heat = str(o.heat)?.toLowerCase();
   if (heat === "low" || heat === "medium" || heat === "high") out.heat = heat;
+  const swirl = str(o.swirl)?.toLowerCase(); if (isSwirl(swirl)) out.swirl = swirl;
+  const tds = numFinite(o.tds); if (tds != null && tds > 0) out.tds = tds;
+  const ey = numFinite(o.ey); if (ey != null && ey > 0) out.ey = ey;
   const notes = str(o.notes); if (notes) out.notes = notes;
   return out;
 }

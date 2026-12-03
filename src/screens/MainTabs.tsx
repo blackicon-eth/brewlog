@@ -1,20 +1,22 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
-import { TabBar, HomeIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabItem } from "../components/ui";
+import { TabBar, HomeIcon, BeanIcon, DropIcon, SparkGlyph, FlaskIcon, GearIcon, type TabItem } from "../components/ui";
 import { colors, motion } from "../design/tokens";
 import { CoffeesScreen } from "./CoffeesScreen";
+import { RoastersScreen } from "./RoastersScreen";
 import { BrewsScreen } from "./BrewsScreen";
 import { ChatScreen } from "./ChatScreen";
 import { ToolsScreen } from "./ToolsScreen";
 import { SettingsScreen } from "./SettingsScreen";
 import { useI18n } from "../i18n/LocaleProvider";
 
-// The app's top-level shell: five tabs behind a hand-built bottom bar. Detail/form/advisor
+// The app's top-level shell: six tabs behind a hand-built bottom bar. Detail/form/advisor
 // screens push over this from the root stack (covering the bar), so nested navigation still
 // flows through the stack — `useNavigation()` inside a tab reaches the same navigator.
 // Labels resolve per render (tabs.*) so the bar follows a live locale switch.
 const TABS: (Omit<TabItem, "label"> & { render: () => React.ReactNode })[] = [
   { key: "home", icon: HomeIcon, render: () => <CoffeesScreen /> },
+  { key: "roasters", icon: BeanIcon, render: () => <RoastersScreen /> },
   { key: "brews", icon: DropIcon, render: () => <BrewsScreen /> },
   { key: "chat", icon: SparkGlyph, render: () => <ChatScreen /> },
   { key: "tools", icon: FlaskIcon, render: () => <ToolsScreen /> },

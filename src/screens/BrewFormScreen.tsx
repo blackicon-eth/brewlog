@@ -9,14 +9,15 @@ import type { Brew } from "../models/types";
 import { getDb } from "../db/database";
 import { getBrew, createBrew, updateBrew, deleteBrew } from "../db/brews";
 import { computeRatio } from "../lib/ratio";
-import { formatRatioLocale } from "../lib/i18n/format";
+import { formatRatioLocale, formatNumberLocale } from "../lib/i18n/format";
+import { extractionYield } from "../lib/extraction";
 import { makeId } from "../lib/ids";
 import { AppText, TextField, ChipSelect, ScaleSelect, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, useAppModal, type ChipOption } from "../components/ui";
 import { BrewedAtModal } from "../components/BrewedAtModal";
 import { formatBrewedAtValue } from "../lib/brewedAt";
 import { buildBrewIntakePrompt, parseBrewIntake, type BrewIntake } from "../qvac/intake";
 import { useQvac } from "../qvac/QvacProvider";
-import { methodSpec, isBrewMethodId, type BrewMethodId, type ProcessFieldId } from "../lib/brewMethods";
+import { methodSpec, isBrewMethodId, isSwirl, type BrewMethodId, type ProcessFieldId } from "../lib/brewMethods";
 import {
   methodOptions, methodWaterLabel, methodDosePlaceholder, methodWaterPlaceholder,
   methodTimeLabel, methodTimePlaceholder, methodRatioNoun, brewedAtDayLabels,
@@ -28,7 +29,11 @@ import { colors, radii, shadows, spacing, screenTopGap } from "../design/tokens"
 type Nav = NativeStackNavigationProp<RootStackParamList, "BrewForm">;
 type Rt = RouteProp<RootStackParamList, "BrewForm">;
 
-const num = (s: string): number | null => { const n = parseFloat(s); return Number.isFinite(n) ? n : null; };
+// Decimal fields come from a decimal-pad, which types "," on an Italian keyboard: read it as
+// the decimal point rather than letting parseFloat stop there ("1,38" would become 1).
+const num = (s: string): number | null => { const n = parseFloat(s.replace(",", ".")); return Number.isFinite(n) ? n : null; };
+// A refractometer reading (TDS or EY): a percentage, so above 0 and at most 100.
+const isPercent = (n: number | null) => n == null || (n > 0 && n <= 100);
 const int = (s: string): number | null => { const n = parseInt(s, 10); return Number.isFinite(n) ? n : null; };
 
 function filterOptions(dict: Dict): ChipOption[] {
@@ -48,6 +53,14 @@ function heatOptions(dict: Dict): ChipOption[] {
     { label: dict.brewForm.heatLow, value: "low" },
     { label: dict.brewForm.heatMedium, value: "medium" },
     { label: dict.brewForm.heatHigh, value: "high" },
+  ];
+}
+function swirlOptions(dict: Dict): ChipOption[] {
+  return [
+    { label: dict.brewForm.swirlNone, value: "none" },
+    { label: dict.brewForm.swirlLight, value: "light" },
+    { label: dict.brewForm.swirlMedium, value: "medium" },
+    { label: dict.brewForm.swirlStrong, value: "strong" },
   ];
 }
 function tasteOptions(dict: Dict): { label: string; key: string }[] {
@@ -81,6 +94,7 @@ export function BrewFormScreen() {
   const filterChips = useMemo(() => filterOptions(dict), [dict]);
   const preheatChips = useMemo(() => preheatOptions(dict), [dict]);
   const heatChips = useMemo(() => heatOptions(dict), [dict]);
+  const swirlChips = useMemo(() => swirlOptions(dict), [dict]);
   const tasteRows = useMemo(() => tasteOptions(dict), [dict]);
   const dayLabels = useMemo(() => brewedAtDayLabels(dict, locale), [dict, locale]);
   // The freeform intake box only exists when the assistant is on — with it off, a new
@@ -95,6 +109,8 @@ export function BrewFormScreen() {
   const [method, setMethod] = useState<BrewMethodId>("filter");
   const [preheat, setPreheat] = useState(""); // "" | "yes" | "no"
   const [heat, setHeat] = useState("");       // "" | "low" | "medium" | "high"
+  const [swirl, setSwirl] = useState("");     // "" | Swirl
+  const [tds, setTds] = useState(""); const [ey, setEy] = useState("");
   const [taste, setTaste] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [createdAt, setCreatedAt] = useState<number | null>(null);
@@ -123,6 +139,9 @@ export function BrewFormScreen() {
         setMethod(b.method);
         setPreheat(b.preheat == null ? "" : b.preheat ? "yes" : "no");
         setHeat(b.heat ?? "");
+        setSwirl(b.swirl ?? "");
+        setTds(b.tds != null ? formatNumberLocale(b.tds, locale, { maximumFractionDigits: 2 }) : "");
+        setEy(b.ey != null ? formatNumberLocale(b.ey, locale, { maximumFractionDigits: 2 }) : "");
         setTaste({
           acidity: b.acidity != null ? String(b.acidity) : "",
           sweetness: b.sweetness != null ? String(b.sweetness) : "",
@@ -152,6 +171,9 @@ export function BrewFormScreen() {
     if (p.notes) setNotes(p.notes);
     if (p.preheat != null) setPreheat(p.preheat ? "yes" : "no");
     if (p.heat) setHeat(p.heat);
+    if (p.swirl) setSwirl(p.swirl);
+    if (p.tds != null) setTds(formatNumberLocale(p.tds, locale, { maximumFractionDigits: 2 }));
+    if (p.ey != null) setEy(formatNumberLocale(p.ey, locale, { maximumFractionDigits: 2 }));
     setRevealed(true);
   }
 
@@ -160,6 +182,10 @@ export function BrewFormScreen() {
     if (doseG == null || waterG == null || doseG <= 0 || waterG <= 0) {
       const word = method === "espresso" ? t("brewForm.yieldWord") : t("brewForm.waterWord");
       modal.alert(t("brewForm.missingTitle"), t("brewForm.missingBody", { word })); return;
+    }
+    const tdsPct = num(tds); const eyPct = num(ey);
+    if (!isPercent(tdsPct) || !isPercent(eyPct)) {
+      modal.alert(t("brewForm.measureInvalidTitle"), t("brewForm.measureInvalidBody")); return;
     }
     try {
       const db = await getDb();
@@ -177,6 +203,8 @@ export function BrewFormScreen() {
         filterType: has("filterType") ? filterType.trim() || null : null,
         preheat: has("preheat") ? (preheat === "yes" ? true : preheat === "no" ? false : null) : null,
         heat: has("heat") && (heat === "low" || heat === "medium" || heat === "high") ? heat : null,
+        swirl: has("swirl") && isSwirl(swirl) ? swirl : null,
+        tds: tdsPct, ey: eyPct,
         acidity: int(taste.acidity ?? ""), sweetness: int(taste.sweetness ?? ""),
         bitterness: int(taste.bitterness ?? ""), body: int(taste.body ?? ""),
         clarity: int(taste.clarity ?? ""), rating: int(taste.rating ?? ""),
@@ -208,6 +236,12 @@ export function BrewFormScreen() {
 
   const d = num(dose), w = num(water);
   const ratioPreview = d && w && d > 0 ? formatRatioLocale(computeRatio(d, w), locale) : "-";
+  // Espresso logs the yield in the cup, which is exactly the beverage weight the EY formula
+  // needs: with a TDS reading the extraction yield follows. Other methods log the water
+  // poured, not what reached the cup, so they get no shortcut (see extraction.ts).
+  const eyFromYield = method === "espresso" && d && w ? extractionYield({ doseG: d, beverageG: w, tdsPct: num(tds) ?? 0 }) : 0;
+  const eyFromYieldText = eyFromYield > 0 ? formatNumberLocale(eyFromYield, locale, { maximumFractionDigits: 1 }) : "";
+  const offerEy = eyFromYield > 0 && num(ey) !== eyFromYield;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
@@ -283,8 +317,26 @@ export function BrewFormScreen() {
               );
               if (f === "preheat") return <ChipSelect key={f} label={t("brewForm.preheatLabel")} options={preheatChips} value={preheat} onChange={setPreheat} />;
               if (f === "heat") return <ChipSelect key={f} label={t("brewForm.heatLabel")} options={heatChips} value={heat} onChange={setHeat} />;
+              if (f === "swirl") return <ChipSelect key={f} label={t("brewForm.swirlLabel")} options={swirlChips} value={swirl} onChange={setSwirl} columns={2} />;
               return <TextField key={f} label={methodTimeLabel(dict, spec.id)} value={totalTime} onChangeText={setTotalTime} keyboardType="numeric" placeholder={methodTimePlaceholder(spec.id)} />;
             })}
+
+            {/* Optional, for anyone with a refractometer: both readings are percentages. */}
+            <SectionHeader>{t("brewForm.sectionMeasure")}</SectionHeader>
+            <View style={styles.row}>
+              <TextField label={t("brewForm.tdsLabel")} value={tds} onChangeText={setTds} keyboardType="decimal-pad" placeholder={formatNumberLocale(method === "espresso" ? 9.5 : 1.38, locale)} style={styles.col} />
+              <TextField label={t("brewForm.eyLabel")} value={ey} onChangeText={setEy} keyboardType="decimal-pad" placeholder={formatNumberLocale(20.5, locale)} style={styles.col} />
+            </View>
+            {offerEy ? (
+              <Pressable
+                onPress={() => setEy(eyFromYieldText)}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.eyHint, pressed && styles.eyHintPressed]}
+              >
+                <AppText variant="labelMd" style={styles.eyHintText}>{t("brewForm.eyFromYield", { ey: eyFromYieldText })}</AppText>
+              </Pressable>
+            ) : null}
 
             <SectionHeader>{t("brewForm.sectionTaste")}</SectionHeader>
             <View style={styles.taste}>
@@ -367,5 +419,9 @@ const styles = StyleSheet.create({
   },
   brewedValue: { color: colors.onSurface },
   taste: { gap: spacing.stack },
+  // A quiet text action under the readings, in the app's action blue.
+  eyHint: { alignSelf: "flex-start", marginTop: -4, paddingVertical: 6, borderRadius: radii.sm },
+  eyHintPressed: { opacity: 0.55 },
+  eyHintText: { color: colors.primary },
   actions: { marginTop: spacing.section },
 });

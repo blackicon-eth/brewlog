@@ -56,6 +56,10 @@ describe("parseBrewIntake", () => {
   it("drops non-positive dose/water", () => {
     expect(parseBrewIntake('{"doseG":0,"waterG":-1}')).toEqual({});
   });
+  it("reads the final swirl and refractometer readings, dropping what doesn't fit", () => {
+    expect(parseBrewIntake('{"swirl":"Medium","tds":"1.38","ey":20.4}')).toEqual({ swirl: "medium", tds: 1.38, ey: 20.4 });
+    expect(parseBrewIntake('{"swirl":"vigorous","tds":0,"ey":-3}')).toEqual({});
+  });
   it("rounds pours and requires >= 1", () => {
     expect(parseBrewIntake('{"pours":2.6}').pours).toBe(3);
     expect(parseBrewIntake('{"pours":0}').pours).toBeUndefined();

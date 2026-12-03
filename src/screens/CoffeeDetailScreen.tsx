@@ -127,8 +127,24 @@ export function CoffeeDetailScreen() {
           </View>
         </View>
 
+        {/* The roaster opens its own page: every bag of theirs and how they brewed. */}
         <View style={styles.roasterRow}>
-          {coffee ? <AppText variant="labelSm">{coffee.roaster}</AppText> : null}
+          {coffee ? (
+            coffee.roasterId ? (
+              <Pressable
+                onPress={() => nav.navigate("RoasterDetail", { roasterId: coffee.roasterId! })}
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                accessibilityRole="link"
+                accessibilityLabel={t("coffeeDetail.roasterA11y", { name: coffee.roaster })}
+                style={({ pressed }) => [styles.roasterLink, pressed && styles.roasterLinkPressed]}
+              >
+                <AppText variant="labelSm">{coffee.roaster}</AppText>
+                <Chevron direction="right" size={7} thickness={1.6} color={colors.secondary} />
+              </Pressable>
+            ) : (
+              <AppText variant="labelSm">{coffee.roaster}</AppText>
+            )
+          ) : null}
         </View>
         <View style={styles.titleRow}>
           <AppText variant="headlineLg" style={styles.title}>{coffee ? coffee.name : "…"}</AppText>
@@ -252,6 +268,8 @@ const styles = StyleSheet.create({
   editBtn: { borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
   editText: { color: colors.onSurfaceVariant },
   roasterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  roasterLink: { flexDirection: "row", alignItems: "center", gap: 6 },
+  roasterLinkPressed: { opacity: 0.55 },
   // Quiet grey "Archived" tag — matches the grayish archive language elsewhere.
   // Fixed height so it lines up with the Edit pill beside it (16 line + 7×2 padding + 2 border).
   archivedBadge: {

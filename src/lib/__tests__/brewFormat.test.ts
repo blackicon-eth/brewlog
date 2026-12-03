@@ -65,6 +65,12 @@ describe("formatBrewLine", () => {
       .toBe("1) Filter | 15g:250g (1:16.7) | grind medium | 94C | 3 pours | 2:45");
   });
 
+  it("tells the assistant the final swirl and the refractometer readings", () => {
+    expect(formatBrewLine(mk({ pours: 3, swirl: "light", totalTimeS: 165, tds: 1.38, ey: 20.4 }), 1))
+      .toBe("1) Filter | 15g:250g (1:16.7) | 3 pours | light final swirl | 2:45 | TDS 1.38% | EY 20.4%");
+    expect(formatBrewLine(mk({ swirl: "none" }), 1)).toBe("1) Filter | 15g:250g (1:16.7) | no final swirl");
+  });
+
   it("formats espresso as yield out with a shot time", () => {
     expect(formatBrewLine(mk({ method: "espresso", doseG: 18, waterG: 36, ratio: 2, totalTimeS: 28 }), 1))
       .toBe("1) Espresso | 18g:36g out (1:2.0) | shot 0:28");

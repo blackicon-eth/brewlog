@@ -147,7 +147,7 @@ export function CoffeesScreen() {
         }
         renderItem={({ item }) => (
           <CoffeeCard
-            roaster={item.roaster}
+            kicker={item.roaster}
             name={item.name}
             brewCount={item.brewCount}
             avg={item.avg}

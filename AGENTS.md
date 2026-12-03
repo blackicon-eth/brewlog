@@ -7,10 +7,11 @@ no emulator support (QVAC needs a real GPU).
 
 ## Expo HAS CHANGED
 
-This is **Expo SDK 54** (React Native 0.81). Read the exact versioned docs at
-https://docs.expo.dev/versions/v54.0.0/ before writing any code — APIs you remember from
-older SDKs have moved or been replaced (e.g. expo-file-system 19 has a new class-based
-`File`/`Directory` API with built-in SAF pickers; no expo-document-picker needed).
+This is **Expo SDK 58** (React Native 0.88). Read the exact versioned docs at
+https://docs.expo.dev/versions/v58.0.0/ before writing any code — APIs you remember from
+older SDKs have moved or been replaced (e.g. expo-file-system has a class-based
+`File`/`Directory` API with built-in SAF pickers, and its `copy()`/`move()` are async:
+always await them).
 
 ## Commands
 
@@ -55,9 +56,15 @@ SQL) in the core; screens should only wire hooks to components.
   `ledgerEvents` pub-sub). No React, no Expo imports. Fully tested.
 - `src/db` — data layer over a minimal async `Db` interface (`src/db/types.ts`). At runtime
   it's expo-sqlite; tests wrap in-memory `better-sqlite3` behind the same interface
-  (`src/db/testdb.ts`), so the whole layer is testable on Node. Schema: `coffees` with three
-  child tables — `brews`, `coffee_photos`, and per-method `recipes` (PK `(coffee_id, method)`)
-  — all `ON DELETE CASCADE`. Small key-value persistence uses `expo-sqlite/kv-store`
+  (`src/db/testdb.ts`), so the whole layer is testable on Node. Schema: `roasters`, then
+  `coffees` (each points at its roaster via `roaster_id` and keeps a copy of the name in
+  `roaster`, rewritten on rename by `updateRoaster`) with three child tables — `brews`,
+  `coffee_photos`, and per-method `recipes` (PK `(coffee_id, method)`) — all `ON DELETE
+  CASCADE`. A coffee write resolves its typed roaster name to an existing roaster
+  (`roasterKey`: trimmed, collapsed, case-folded) or files a new one. `src/db/migrate.ts`
+  brings any older ledger to the current schema on every open: additive only, idempotent,
+  tested against the v1.1.1 schema in `migrate.test.ts`; never drop or rewrite user data
+  there. Small key-value persistence uses `expo-sqlite/kv-store`
   (`Storage.getItemSync/setItemSync`; `src/hooks/usePersistedState.ts`). Photo files live on
   disk via `src/media/photoStore.ts` (rows hold the `uri`); the ledger export embeds them as
   base64.
@@ -66,7 +73,7 @@ SQL) in the core; screens should only wire hooks to components.
   plus the persisted AI settings (enabled/model/onboarded); `advisor.ts`/`intake.ts` are pure
   prompt builders (tested). Screens never touch the SDK directly.
 - `src/screens` + `src/navigation` — a native-stack root whose first route is `MainTabs`,
-  a **hand-rolled tab container that keeps all five tabs permanently mounted** (inactive tabs
+  a **hand-rolled tab container that keeps all six tabs permanently mounted** (inactive tabs
   get `display: "none"`). Consequence: switching tabs never fires navigation focus events —
   `useFocusEffect` only runs when the stack pops back. Cross-tab data invalidation therefore
   goes through `src/lib/ledgerEvents.ts` (`emitLedgerReplaced`/`onLedgerReplaced`); subscribe

@@ -6,10 +6,10 @@ import {
   serializeLedger,
   type LedgerPhoto,
 } from "../ledgerFile";
-import type { Brew, Coffee, Recipe } from "../../models/types";
+import type { Brew, Coffee, Recipe, Roaster } from "../../models/types";
 
 const coffee = (over: Partial<Coffee> = {}): Coffee => ({
-  id: "c1", roaster: "La Cabra", name: "Aricha", origin: "Ethiopia", process: "Washed",
+  id: "c1", roaster: "La Cabra", roasterId: null, name: "Aricha", origin: "Ethiopia", process: "Washed",
   roastLevel: "Light", roastDate: "2026-06-01", notes: null, archived: false, createdAt: 1720000000000,
   ...over,
 });
@@ -17,7 +17,8 @@ const coffee = (over: Partial<Coffee> = {}): Coffee => ({
 const brew = (over: Partial<Brew> = {}): Brew => ({
   id: "b1", coffeeId: "c1", brewedAt: 1720000001000, method: "filter" as const, doseG: 15, waterG: 250, ratio: 16.7,
   grind: "20 clicks", waterTempC: 94, dripper: "V60", pours: 3, pourIntervalS: 45,
-  totalTimeS: 180, filterType: "paper", preheat: null, heat: null, acidity: 4, sweetness: 4,
+  totalTimeS: 180, filterType: "paper", preheat: null, heat: null, swirl: null, tds: null, ey: null,
+  acidity: 4, sweetness: 4,
   bitterness: 2, body: 3, clarity: 4, rating: 8, notes: null, createdAt: 1720000001000,
   ...over,
 });
@@ -47,7 +48,8 @@ describe("serializeLedger", () => {
     const parsed = JSON.parse(serializeLedger([], [], "2026-07-09T12:00:00.000Z"));
     expect(parsed).toEqual({
       format: "brewlog-ledger",
-      version: 4,
+      version: LEDGER_VERSION,
+      roasters: [],
       exportedAt: "2026-07-09T12:00:00.000Z",
       coffees: [],
       brews: [],
@@ -85,7 +87,7 @@ describe("parseLedgerFile rejections", () => {
   });
 
   it("rejects a version newer than the app understands", () => {
-    const res = parseLedgerFile(validFile({ version: 5 }));
+    const res = parseLedgerFile(validFile({ version: LEDGER_VERSION + 1 }));
     expect(res).toEqual({
       ok: false,
       reason: "This ledger was made by a newer version of Brewlog. Update the app to import it.",
@@ -199,14 +201,6 @@ describe("ledger v2 (methods)", () => {
     if (res.ok) expect(res.payload.brews[0].method).toBe("filter");
   });
 
-  it("rejects version 5 as newer", () => {
-    const res = parseLedgerFile(validFile({ version: 5 }));
-    expect(res).toEqual({
-      ok: false,
-      reason: "This ledger was made by a newer version of Brewlog. Update the app to import it.",
-    });
-  });
-
   it("rejects an invalid method in a v2 file", () => {
     const res = parseLedgerFile(validFile({ brews: [{ ...brew(), method: "aeropress" }] }));
     expect(res).toEqual({ ok: false, reason: "Brew 1 has an invalid method." });
@@ -231,10 +225,6 @@ describe("ledger v2 (methods)", () => {
 describe("ledger v3 photos", () => {
   const mkCoffee = (id = "c1") => ({ id, roaster: "Sey", name: "Kenya", origin: null, process: null, roastLevel: null, roastDate: null, notes: null, archived: false, createdAt: 1 });
   const mkPhoto = (over: Partial<LedgerPhoto> = {}): LedgerPhoto => ({ id: "p1", coffeeId: "c1", position: 0, dataBase64: "SGkh", createdAt: 9, ...over });
-
-  it("bumps the version to 4", () => {
-    expect(LEDGER_VERSION).toBe(4);
-  });
 
   it("round-trips photos through serialize + parse", () => {
     const text = serializeLedger([mkCoffee()], [], "2026-07-16T00:00:00Z", [mkPhoto()]);
@@ -320,6 +310,56 @@ describe("ledger v4 recipes", () => {
     const res = parseLedgerFile(legacy);
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.payload.recipes[0].method).toBe("filter");
+  });
+});
+
+describe("ledger v5 roasters and readings", () => {
+  const roaster = (over: Partial<Roaster> = {}): Roaster => ({
+    id: "r1", name: "La Cabra", location: "Aarhus", website: "lacabra.dk", notes: null, createdAt: 1, ...over,
+  });
+
+  it("round-trips roasters, a coffee's roaster and a brew's swirl, TDS and EY", () => {
+    const c = coffee({ roasterId: "r1" });
+    const b = brew({ swirl: "medium", tds: 1.38, ey: 20.4 });
+    const res = parseLedgerFile(serializeLedger([c], [b], "x", [], [], [roaster()]));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.payload.roasters).toEqual([roaster()]);
+    expect(res.payload.coffees).toEqual([c]);
+    expect(res.payload.brews).toEqual([b]);
+  });
+
+  it("takes the coffee's roaster name from the roaster it points at", () => {
+    const file = validFile({ roasters: [roaster({ name: "La Cabra Coffee" })], coffees: [coffee({ roasterId: "r1", roaster: "lacabra" })] });
+    const res = parseLedgerFile(file);
+    expect(res.ok && res.payload.coffees[0].roaster).toBe("La Cabra Coffee");
+  });
+
+  it("rejects a coffee pointing at a roaster that isn't in the file", () => {
+    const res = parseLedgerFile(validFile({ roasters: [roaster()], coffees: [coffee({ roasterId: "nope" })] }));
+    expect(res).toEqual({ ok: false, reason: "Coffee 1 belongs to a roaster that isn't in the file." });
+  });
+
+  it("rejects two roasters that are the same name in different spellings", () => {
+    const res = parseLedgerFile(validFile({ roasters: [roaster(), roaster({ id: "r2", name: " la  cabra " })] }));
+    expect(res).toEqual({ ok: false, reason: "Roaster 2 repeats the name of an earlier roaster." });
+  });
+
+  it("rejects a swirl outside none/light/medium/strong", () => {
+    const res = parseLedgerFile(validFile({ brews: [{ ...brew(), swirl: "wild" }] }));
+    expect(res).toEqual({ ok: false, reason: "Brew 1 has an invalid swirl." });
+  });
+
+  it("reads a v4 file: no roasters, coffees keep their roaster name for the import to file", () => {
+    const v4 = JSON.stringify({
+      format: "brewlog-ledger", version: 4, exportedAt: "x",
+      coffees: [{ ...coffee(), roasterId: undefined }], brews: [brew()], photos: [], recipes: [],
+    });
+    const res = parseLedgerFile(v4);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.payload.roasters).toEqual([]);
+    expect(res.payload.coffees[0]).toMatchObject({ roaster: "La Cabra", roasterId: null });
   });
 });
 

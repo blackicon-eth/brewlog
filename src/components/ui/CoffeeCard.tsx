@@ -7,7 +7,9 @@ import { formatRoastDateLocale } from "../../lib/i18n/format";
 import { colors, radii, spacing } from "../../design/tokens";
 
 export type CoffeeCardProps = {
-  roaster: string;
+  /** The quiet line above the name: the roaster on the shelf, the origin on a roaster's
+   *  own page (where the roaster would repeat on every card). Omitted when empty. */
+  kicker?: string | null;
   name: string;
   brewCount: number;
   avg: number | null;
@@ -61,7 +63,7 @@ function CoverThumb({ photoUri }: { photoUri?: string | null }) {
 // makes the shadow flicker (the Fabric gotcha). A ruled border restyles cleanly and reads
 // right at home in the ledger aesthetic — the cover tile follows the same rule (border,
 // no shadow), so it can't reintroduce the flicker either.
-export function CoffeeCard({ roaster, name, brewCount, avg, roastDate, photoUri, onPress }: CoffeeCardProps) {
+export function CoffeeCard({ kicker, name, brewCount, avg, roastDate, photoUri, onPress }: CoffeeCardProps) {
   const { tn, locale } = useI18n();
   return (
     <Pressable
@@ -71,7 +73,7 @@ export function CoffeeCard({ roaster, name, brewCount, avg, roastDate, photoUri,
       <View style={styles.topRow}>
         <CoverThumb photoUri={photoUri} />
         <View style={styles.textCol}>
-          <AppText variant="labelSm">{roaster}</AppText>
+          {kicker ? <AppText variant="labelSm">{kicker}</AppText> : null}
           <AppText variant="headlineMd" style={styles.name} numberOfLines={2}>{name}</AppText>
         </View>
       </View>

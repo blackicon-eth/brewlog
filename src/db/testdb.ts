@@ -1,12 +1,9 @@
 import Database from "better-sqlite3";
 import type { Db, SqlParams } from "./types";
-import { SCHEMA_SQL } from "./schema";
+import { migrate } from "./migrate";
 
-// Wraps a synchronous better-sqlite3 in-memory DB behind the async Db interface.
-export async function makeTestDb(): Promise<Db> {
-  const sqlite = new Database(":memory:");
-  sqlite.pragma("foreign_keys = ON");
-  sqlite.exec(SCHEMA_SQL);
+// Wraps a synchronous better-sqlite3 connection behind the async Db interface.
+export function wrapSqlite(sqlite: Database.Database): Db {
   const args = (p?: SqlParams) => (p ? [...p] : []);
   return {
     async execAsync(sql) { sqlite.exec(sql); },
@@ -21,4 +18,14 @@ export async function makeTestDb(): Promise<Db> {
       return (sqlite.prepare(sql).get(...args(params)) as T) ?? null;
     },
   };
+}
+
+// A fresh in-memory ledger, opened the way the app opens its own: foreign keys on, then
+// migrate() to the current schema.
+export async function makeTestDb(): Promise<Db> {
+  const sqlite = new Database(":memory:");
+  sqlite.pragma("foreign_keys = ON");
+  const db = wrapSqlite(sqlite);
+  await migrate(db);
+  return db;
 }

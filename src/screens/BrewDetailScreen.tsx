@@ -9,8 +9,9 @@ import { getDb } from "../db/database";
 import { getBrew } from "../db/brews";
 import type { Brew } from "../models/types";
 import { formatSeconds } from "../lib/brewFormat";
-import { formatRatioLocale, formatBrewDateLocale, formatBrewTimeLocale } from "../lib/i18n/format";
-import { methodSpec, type ProcessFieldId } from "../lib/brewMethods";
+import { formatRatioLocale, formatBrewDateLocale, formatBrewTimeLocale, formatNumberLocale } from "../lib/i18n/format";
+import { methodSpec, type ProcessFieldId, type Swirl } from "../lib/brewMethods";
+import { band } from "../lib/extraction";
 import { methodLabel, methodTimeDetailLabel, methodRatioNoun } from "../lib/i18n/labels";
 import type { Dict } from "../lib/i18n/en";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -36,6 +37,12 @@ function heatWord(dict: Dict, heat: string): string {
   if (heat === "medium") return dict.brewDetail.heatMedium;
   if (heat === "high") return dict.brewDetail.heatHigh;
   return cap(heat);
+}
+function swirlWord(dict: Dict, swirl: Swirl): string {
+  if (swirl === "none") return dict.brewDetail.swirlNone;
+  if (swirl === "light") return dict.brewDetail.swirlLight;
+  if (swirl === "medium") return dict.brewDetail.swirlMedium;
+  return dict.brewDetail.swirlStrong;
 }
 
 // A titled group of label/value lines; hidden entirely when no field has a value.
@@ -113,7 +120,20 @@ export function BrewDetailScreen() {
         [t("brewDetail.fieldPourInterval"), has("pours") && brew.pourIntervalS != null ? `${brew.pourIntervalS} s` : null],
         [t("brewDetail.fieldPreheat"), has("preheat") && brew.preheat != null ? (brew.preheat ? t("brewDetail.yes") : t("brewDetail.no")) : null],
         [t("brewDetail.fieldHeat"), has("heat") && brew.heat ? heatWord(dict, brew.heat) : null],
+        [t("brewDetail.fieldSwirl"), has("swirl") && brew.swirl ? swirlWord(dict, brew.swirl) : null],
         [methodTimeDetailLabel(dict, spec.id), has("time") && brew.totalTimeS != null ? formatSeconds(brew.totalTimeS) : null],
+      ].filter(([, v]) => v) as [string, string][])
+    : [];
+
+  // Refractometer readings, any method. EY carries its taste band (the Extraction Yield
+  // tool's verdict), so the number reads as under, balanced or over at a glance.
+  const pct = (n: number, digits: number) => `${formatNumberLocale(n, locale, { maximumFractionDigits: digits })} %`;
+  const measureRows: [string, string][] = brew
+    ? ([
+        [t("brewDetail.fieldTds"), brew.tds != null ? pct(brew.tds, 2) : null],
+        [t("brewDetail.fieldEy"), brew.ey != null
+          ? `${pct(brew.ey, 1)} · ${dict.tools.extraction.page.bands[band(brew.ey)].verdict}`
+          : null],
       ].filter(([, v]) => v) as [string, string][])
     : [];
 
@@ -168,6 +188,7 @@ export function BrewDetailScreen() {
 
           <FieldSection title={t("brewDetail.sectionRecipe")} rows={recipeRows} />
           <FieldSection title={t("brewDetail.sectionProcess")} rows={processRows} />
+          <FieldSection title={t("brewDetail.sectionMeasure")} rows={measureRows} />
 
           {taste.length > 0 ? (
             <View style={styles.section}>

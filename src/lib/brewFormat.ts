@@ -82,10 +82,13 @@ export function formatBrewLine(brew: Brew, index: number): string {
   if (brew.pourIntervalS != null) parts.push(`pour every ${brew.pourIntervalS}s`);
   if (brew.preheat != null) parts.push(brew.preheat ? "preheated water" : "cold water");
   if (brew.heat) parts.push(`${brew.heat} heat`);
+  if (brew.swirl) parts.push(brew.swirl === "none" ? "no final swirl" : `${brew.swirl} final swirl`);
   if (brew.totalTimeS != null) {
     const t = formatSeconds(brew.totalTimeS);
     parts.push(brew.method === "french_press" ? `steep ${t}` : brew.method === "espresso" ? `shot ${t}` : t);
   }
+  if (brew.tds != null) parts.push(`TDS ${brew.tds}%`);
+  if (brew.ey != null) parts.push(`EY ${brew.ey}%`);
   const taste: string[] = [];
   if (brew.acidity != null) taste.push(`acid${brew.acidity}`);
   if (brew.sweetness != null) taste.push(`sweet${brew.sweetness}`);

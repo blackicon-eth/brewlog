@@ -8,9 +8,12 @@ import type { RootStackParamList } from "../navigation/types";
 import { getDb } from "../db/database";
 import { getCoffee, createCoffee, updateCoffee, deleteCoffee, setCoffeeArchived } from "../db/coffees";
 import { listPhotosForCoffee, createCoffeePhoto, deleteCoffeePhoto, updateCoffeePhotoPosition, countPhotosByUri } from "../db/coffeePhotos";
+import { getRoaster, listRoastersWithStats } from "../db/roasters";
+import type { Roaster } from "../models/types";
 import * as photoStore from "../media/photoStore";
 import { makeId } from "../lib/ids";
 import { AppText, TextField, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, ArchiveIcon, useAppModal } from "../components/ui";
+import { RoasterField } from "../components/RoasterField";
 import { buildCoffeeIntakePrompt, parseCoffeeIntake, type CoffeeIntake } from "../qvac/intake";
 import { useQvac } from "../qvac/QvacProvider";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -55,6 +58,24 @@ export function CoffeeFormScreen() {
   const savedRef = useRef(false);
   const photosRef = useRef(photos);
   const pickingRef = useRef(false);
+
+  // The ledger's roasters for the roaster field's picks, most recently brewed first.
+  const [roasters, setRoasters] = useState<Roaster[]>([]);
+  useEffect(() => {
+    (async () => {
+      try {
+        const db = await getDb();
+        setRoasters(await listRoastersWithStats(db));
+        // Opened from a roaster's page: the new bag starts out filed under that roaster.
+        if (params?.roasterId && !editingId && !cloneFromId) {
+          const r = await getRoaster(db, params.roasterId);
+          if (r) setRoaster(r.name);
+        }
+      } catch {
+        // The picks are a convenience: without them the field still takes a typed name.
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     const sourceId = editingId ?? cloneFromId;
@@ -337,7 +358,7 @@ export function CoffeeFormScreen() {
             </View>
 
             <AppText variant="labelSm" style={styles.section}>{t("coffeeForm.beanSection")}</AppText>
-            <TextField label={t("coffeeForm.roasterLabel")} value={roaster} onChangeText={setRoaster} placeholder={t("coffeeForm.roasterPlaceholder")} required autoCapitalize="words" />
+            <RoasterField value={roaster} onChangeText={setRoaster} roasters={roasters} />
             <TextField label={t("coffeeForm.nameLabel")} value={name} onChangeText={setName} placeholder={t("coffeeForm.namePlaceholder")} required autoCapitalize="words" />
 
             <AppText variant="labelSm" style={styles.section}>{t("coffeeForm.detailsSection")}</AppText>

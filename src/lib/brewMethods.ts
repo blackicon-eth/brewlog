@@ -6,11 +6,19 @@ import type { Brew } from "../models/types";
 
 export type BrewMethodId = "filter" | "french_press" | "moka" | "espresso";
 export type MokaHeat = "low" | "medium" | "high";
+// The final swirl ("Rao spin") after the last pour of a pour-over: how hard the brewer
+// swirled the slurry flat. "none" is a recorded no, distinct from not logged (null).
+export type Swirl = "none" | "light" | "medium" | "strong";
+export const SWIRLS: Swirl[] = ["none", "light", "medium", "strong"];
+export function isSwirl(v: unknown): v is Swirl {
+  return v === "none" || v === "light" || v === "medium" || v === "strong";
+}
 
 // Which blocks the form's Process section renders, in order. "pours" renders the
-// #Pours + Interval pair; "time" renders the method's one duration field.
+// #Pours + Interval pair; "swirl" the final-swirl choice; "time" renders the method's one
+// duration field.
 // (Brew.dripper survives as a legacy data field, but no method offers it as input.)
-export type ProcessFieldId = "filterType" | "pours" | "preheat" | "heat" | "time";
+export type ProcessFieldId = "filterType" | "pours" | "swirl" | "preheat" | "heat" | "time";
 
 export type MethodSpec = {
   id: BrewMethodId;
@@ -28,9 +36,9 @@ export const METHODS: MethodSpec[] = [
   {
     id: "filter",
     showTemp: true,
-    process: ["filterType", "pours", "time"],
+    process: ["filterType", "pours", "swirl", "time"],
     noun: "pour-over",
-    adjustables: "grind, ratio, water temperature, number of pours, pour interval",
+    adjustables: "grind, ratio, water temperature, number of pours, pour interval, final swirl",
   },
   {
     id: "french_press",

@@ -48,7 +48,7 @@ describe("brewMethods registry", () => {
   });
 
   it("filter's process matches today's form; moka carries preheat and heat", () => {
-    expect(METHODS_BY_ID.filter.process).toEqual(["filterType", "pours", "time"]);
+    expect(METHODS_BY_ID.filter.process).toEqual(["filterType", "pours", "swirl", "time"]);
     expect(METHODS_BY_ID.moka.process).toEqual(["preheat", "heat"]); // no time: tracks pot size, not technique
     expect(METHODS_BY_ID.french_press.process).toEqual(["time"]);
     expect(METHODS_BY_ID.espresso.process).toEqual(["time"]);
