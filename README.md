@@ -9,6 +9,13 @@ coffees and brews in a warm paper ledger; the assistant reasons over your own da
 chat about your brewing, autofill forms from plain English, diagnose a brew, and propose
 the best recipe per bean. Everything runs locally — no cloud, no account.
 
+<p align="center">
+  <img src="docs/images/screens/home.png" alt="Home: the coffee collection, each bag with its photo, brew count and average rating" width="200">
+  <img src="docs/images/screens/brews.png" alt="Brew ledger: brews grouped by day with dose, ratio, grind, temperature and time" width="200">
+  <img src="docs/images/screens/chat.png" alt="Chat: while the on-device model thinks, the end of its reasoning shows under Thinking" width="200">
+  <img src="docs/images/screens/tools.png" alt="Tools: brew ratio, brew timer, extraction yield and the 4:6 method" width="200">
+</p>
+
 ## What's inside
 
 - **Journal** — coffees (each with photos) and their brews across four methods (filter,

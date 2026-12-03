@@ -1,5 +1,5 @@
 import {
-  completion, downloadAsset, loadModel, unloadModel, cancel, suspend, resume, state,
+  completion, downloadAsset, loadModel, unloadModel, cancel, suspend, resume,
   type ModelProgressUpdate,
 } from "@qvac/sdk";
 import { MODEL_CONFIG, sdkModelFor } from "./modelConfig";
@@ -114,9 +114,19 @@ export function streamAdvice(history: ChatMessage[], handlers: StreamHandlers) {
   return { done, cancel: doCancel };
 }
 
-export async function onAppBackground(): Promise<void> {
-  if ((await state()) === "active") await suspend();
+// App lifecycle → SDK lifecycle. Both calls are idempotent and allowed from any runtime
+// state, so no state() pre-check: checking for exactly "suspended" missed the transient
+// "suspending" state when the app came back mid-suspend, the resume was skipped and every
+// later completion failed with "blocked while runtime state is suspended". The calls queue
+// on their own chain so a resume always lands after the suspend before it.
+let lifecycle: Promise<void> = Promise.resolve();
+function queueLifecycle(step: () => Promise<void>): Promise<void> {
+  lifecycle = lifecycle.then(step).catch((e) => console.warn("[qvac] lifecycle step failed", e));
+  return lifecycle;
 }
-export async function onAppForeground(): Promise<void> {
-  if ((await state()) === "suspended") await resume();
+export function onAppBackground(): Promise<void> {
+  return queueLifecycle(suspend);
+}
+export function onAppForeground(): Promise<void> {
+  return queueLifecycle(resume);
 }
