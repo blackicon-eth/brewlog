@@ -246,9 +246,9 @@ export function CoffeeDetailScreen() {
           references carried over), opened straight away for its fresh roast date. */}
       {coffee ? (
         coffee.archived ? (
-          <Fab label={t("coffeeDetail.clone")} onPress={onClone} icon="copy" />
+          <Fab label={t("coffeeDetail.clone")} onPress={onClone} icon="copy" noTabBar />
         ) : (
-          <Fab label={t("coffeeDetail.logBrew")} onPress={() => nav.navigate("BrewForm", { coffeeId: params.coffeeId })} />
+          <Fab label={t("coffeeDetail.logBrew")} onPress={() => nav.navigate("BrewForm", { coffeeId: params.coffeeId })} noTabBar />
         )
       ) : null}
 

@@ -155,7 +155,7 @@ export function RoasterDetailScreen() {
         ) : null}
       </ScrollView>
       {roaster ? (
-        <Fab label={t("roasterDetail.addCoffee")} onPress={() => nav.navigate("CoffeeForm", { roasterId: params.roasterId })} />
+        <Fab label={t("roasterDetail.addCoffee")} onPress={() => nav.navigate("CoffeeForm", { roasterId: params.roasterId })} noTabBar />
       ) : null}
       <PhotoViewer uri={viewerUri} onClose={() => setViewerUri(null)} />
     </View>
