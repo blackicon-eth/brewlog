@@ -22,18 +22,23 @@ export function BeanIcon({ size = 24, color }: TabIconProps) {
   const R = d * 0.42; // radius of the two rings the seam is cut from
   const L = d * 0.33; // half the seam's length
   const clipW = d * 0.22;
+  // Each arc's end sits off-axis by R - √(R² - L²): the angle of the end-to-end chord.
+  const seamTilt = (Math.atan((R - Math.sqrt(R * R - L * L)) / L) * 180) / Math.PI;
   const ring = { position: "absolute" as const, width: 2 * R, height: 2 * R, borderRadius: R, borderWidth: stroke, borderColor: colors.background };
   return (
     <View style={[styles.box, { width: size, height: size }]}>
       <View style={{ width: d, height: d, transform: [{ rotate: "38deg" }] }}>
         <View style={{ ...StyleSheet.absoluteFill, borderRadius: c, backgroundColor: color, transform: [{ scaleX: BEAN_SQUEEZE }] }} />
-        {/* Upper half: the left edge of a ring centred right of the axis, so it bends right. */}
-        <View style={{ position: "absolute", top: c - L, left: c - stroke, width: clipW, height: L, overflow: "hidden" }}>
-          <View style={[ring, { left: stroke / 2, top: L - R }]} />
-        </View>
-        {/* Lower half: the right edge of a ring centred left of the axis, so it bends left. */}
-        <View style={{ position: "absolute", top: c, left: c + stroke - clipW, width: clipW, height: L, overflow: "hidden" }}>
-          <View style={[ring, { left: clipW - 2 * R - stroke / 2, top: -R }]} />
+        {/* Turned back by the chord's angle, so the S runs along the bean's long axis. */}
+        <View style={{ ...StyleSheet.absoluteFill, transform: [{ rotate: `${-seamTilt}deg` }] }}>
+          {/* Upper half: the left edge of a ring centred right of the axis, so it bends right. */}
+          <View style={{ position: "absolute", top: c - L, left: c - stroke, width: clipW, height: L, overflow: "hidden" }}>
+            <View style={[ring, { left: stroke / 2, top: L - R }]} />
+          </View>
+          {/* Lower half: the right edge of a ring centred left of the axis, so it bends left. */}
+          <View style={{ position: "absolute", top: c, left: c + stroke - clipW, width: clipW, height: L, overflow: "hidden" }}>
+            <View style={[ring, { left: clipW - 2 * R - stroke / 2, top: -R }]} />
+          </View>
         </View>
       </View>
     </View>
@@ -81,11 +86,11 @@ export function BagIcon({ size = 24, color }: TabIconProps) {
 
 // Brews — a water droplet (one pour): a rounded square with a single sharp corner up top.
 export function DropIcon({ size = 24, color }: TabIconProps) {
-  const d = size * 0.62;
+  const d = size * 0.7;
   return (
     <View style={[styles.box, { width: size, height: size }]}>
       {/* Nudge down a touch — the rotated square optically floats high otherwise. */}
-      <View style={{ transform: [{ translateY: size * 0.08 }] }}>
+      <View style={{ transform: [{ translateY: size * 0.09 }] }}>
         <View style={{ width: d, height: d, backgroundColor: color, borderRadius: d, borderTopLeftRadius: 2, transform: [{ rotate: "45deg" }] }} />
       </View>
     </View>
@@ -97,17 +102,17 @@ export function SparkGlyph({ size = 24, color }: TabIconProps) {
   return (
     <View style={[styles.box, { width: size, height: size }]}>
       {/* Raise a touch — the ✦ glyph sits low on its text box. */}
-      <Text style={{ fontSize: size * 0.96, lineHeight: size, color, includeFontPadding: false, fontFamily: fonts.sansMedium, transform: [{ translateY: -size * 0.08 }] }}>✦</Text>
+      <Text style={{ fontSize: size * 1.08, lineHeight: size * 1.12, color, includeFontPadding: false, fontFamily: fonts.sansMedium, transform: [{ translateY: -size * 0.09 }] }}>✦</Text>
     </View>
   );
 }
 
 // Tools — an Erlenmeyer flask (the "science" of brewing): a neck over a wide body.
 export function FlaskIcon({ size = 24, color }: TabIconProps) {
-  const bodyW = size * 0.72;
+  const bodyW = size * 0.82;
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      <View style={{ width: size * 0.2, height: size * 0.26, backgroundColor: color, borderTopLeftRadius: 1.5, borderTopRightRadius: 1.5 }} />
+      <View style={{ width: size * 0.22, height: size * 0.28, backgroundColor: color, borderTopLeftRadius: 1.5, borderTopRightRadius: 1.5 }} />
       <View
         style={{
           width: 0,
@@ -115,7 +120,7 @@ export function FlaskIcon({ size = 24, color }: TabIconProps) {
           marginTop: -1,
           borderLeftWidth: bodyW / 2,
           borderRightWidth: bodyW / 2,
-          borderBottomWidth: size * 0.5,
+          borderBottomWidth: size * 0.56,
           borderLeftColor: "transparent",
           borderRightColor: "transparent",
           borderBottomColor: color,

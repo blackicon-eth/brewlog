@@ -23,9 +23,9 @@ the best recipe per bean. Everything runs locally — no cloud, no account.
   tasting notes, the pour-over's final swirl, and optional refractometer readings (TDS and
   extraction yield; espresso can derive EY from its yield). Keep a per-method **recipe**
   page per coffee. Deleting a coffee removes its brews, photos, and recipes.
-- **Roasters** — every roaster in the ledger on its own tab, with its bags, brew count,
-  average rating, location, website, and notes. Coffees file under a roaster as you type
-  its name.
+- **Roasters** — every roaster in the ledger on its own tab, with its own picture, its bags
+  (active and archived), brew count, average rating, location, website, and notes. Coffees
+  file under a roaster as you type its name.
 - **AI assistant** (opt-in, fully on-device) — freeform chat, "Autofill with AI" on the
   coffee/brew forms, per-brew **Diagnose**, and a **Best recipe** per bean. A model
   picker in Settings offers Qwen3 0.6B–4B and Llama 3.2 1B; models too big for the

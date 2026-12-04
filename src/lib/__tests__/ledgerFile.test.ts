@@ -5,8 +5,9 @@ import {
   parseLedgerFile,
   serializeLedger,
   type LedgerPhoto,
+  type LedgerRoaster,
 } from "../ledgerFile";
-import type { Brew, Coffee, Recipe, Roaster } from "../../models/types";
+import type { Brew, Coffee, Recipe } from "../../models/types";
 
 const coffee = (over: Partial<Coffee> = {}): Coffee => ({
   id: "c1", roaster: "La Cabra", roasterId: null, name: "Aricha", origin: "Ethiopia", process: "Washed",
@@ -314,8 +315,8 @@ describe("ledger v4 recipes", () => {
 });
 
 describe("ledger v5 roasters and readings", () => {
-  const roaster = (over: Partial<Roaster> = {}): Roaster => ({
-    id: "r1", name: "La Cabra", location: "Aarhus", website: "lacabra.dk", notes: null, createdAt: 1, ...over,
+  const roaster = (over: Partial<LedgerRoaster> = {}): LedgerRoaster => ({
+    id: "r1", name: "La Cabra", location: "Aarhus", website: "lacabra.dk", notes: null, photoBase64: "SGkh", createdAt: 1, ...over,
   });
 
   it("round-trips roasters, a coffee's roaster and a brew's swirl, TDS and EY", () => {

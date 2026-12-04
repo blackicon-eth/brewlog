@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -12,7 +12,7 @@ import { getRoaster, listRoastersWithStats } from "../db/roasters";
 import type { Roaster } from "../models/types";
 import * as photoStore from "../media/photoStore";
 import { makeId } from "../lib/ids";
-import { AppText, TextField, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, ArchiveIcon, useAppModal } from "../components/ui";
+import { AppText, TextField, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, ArchiveIcon, PhotoTile, AddPhotoTile, useAppModal } from "../components/ui";
 import { RoasterField } from "../components/RoasterField";
 import { buildCoffeeIntakePrompt, parseCoffeeIntake, type CoffeeIntake } from "../qvac/intake";
 import { useQvac } from "../qvac/QvacProvider";
@@ -331,29 +331,10 @@ export function CoffeeFormScreen() {
             <AppText variant="labelSm" style={styles.firstSection}>{t("coffeeForm.photosSection")}</AppText>
             <View style={styles.photoRow}>
               {photos.map((p) => (
-                <View key={p.id} style={styles.photoTile}>
-                  <Image source={{ uri: p.uri }} style={styles.photoImage} />
-                  <Pressable
-                    onPress={() => onRemovePhoto(p.id)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("coffeeForm.removePhoto")}
-                    style={({ pressed }) => [styles.removeBadge, pressed && styles.removeBadgePressed]}
-                  >
-                    <RemoveGlyph />
-                  </Pressable>
-                </View>
+                <PhotoTile key={p.id} uri={p.uri} onRemove={() => onRemovePhoto(p.id)} removeLabel={t("coffeeForm.removePhoto")} />
               ))}
               {photos.length < photoStore.MAX_PHOTOS ? (
-                <Pressable
-                  onPress={onAddPhoto}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("coffeeForm.addPhoto")}
-                  style={({ pressed }) => [styles.addTile, pressed && styles.addTilePressed]}
-                >
-                  <PlusGlyph />
-                  <AppText variant="labelSm" style={styles.addTileLabel}>{t("coffeeForm.addPhoto")}</AppText>
-                </Pressable>
+                <AddPhotoTile label={t("coffeeForm.addPhoto")} onPress={onAddPhoto} />
               ) : null}
             </View>
 
@@ -384,37 +365,6 @@ export function CoffeeFormScreen() {
   );
 }
 
-// Hand-drawn "+" — same zero-dep View-based approach as TrashIcon/ArchiveIcon, so the
-// add-photo affordance reads as part of the same glyph family rather than a stray import.
-function PlusGlyph({ size = 20, color = colors.primary, thickness = 2 }: { size?: number; color?: string; thickness?: number }) {
-  const bar = { position: "absolute" as const, backgroundColor: color, borderRadius: thickness };
-  return (
-    <View style={{ width: size, height: size }}>
-      <View style={[bar, { width: size, height: thickness, top: (size - thickness) / 2, left: 0 }]} />
-      <View style={[bar, { width: thickness, height: size, left: (size - thickness) / 2, top: 0 }]} />
-    </View>
-  );
-}
-
-// Hand-drawn "×" for the remove badge — two crossed bars, same family as PlusGlyph.
-function RemoveGlyph({ size = 12, color = colors.onPrimary, thickness = 1.6 }: { size?: number; color?: string; thickness?: number }) {
-  const bar = {
-    position: "absolute" as const,
-    width: size,
-    height: thickness,
-    backgroundColor: color,
-    borderRadius: thickness,
-    top: (size - thickness) / 2,
-    left: 0,
-  };
-  return (
-    <View style={{ width: size, height: size }}>
-      <View style={[bar, { transform: [{ rotate: "45deg" }] }]} />
-      <View style={[bar, { transform: [{ rotate: "-45deg" }] }]} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.container },
@@ -442,33 +392,7 @@ const styles = StyleSheet.create({
   firstSection: { marginTop: spacing.base, marginBottom: spacing.gutter },
   row: { flexDirection: "row", gap: spacing.gutter },
   col: { flex: 1 },
-  // Photo tiles: a fixed small square (~a third of the row) via flexBasis/maxWidth, not
-  // flex:1 — flex:1 stretches a lone tile (the add tile alone, on every new coffee) to
-  // fill the whole row. flexGrow:0 keeps it that size regardless of sibling count; the
-  // row's justifyContent keeps 1–4 tiles left-aligned rather than spread out. Hairline
-  // borders, not elevation — these restyle on every add/remove and Fabric flickers
-  // elevation shadows on frequent restyles (see AGENTS.md).
+  // Up to three photo tiles, left-aligned in one row (the tiles size themselves).
   photoRow: { flexDirection: "row", gap: spacing.gutter, justifyContent: "flex-start" },
-  photoTile: {
-    flexBasis: "31%", flexGrow: 0, maxWidth: "31%", aspectRatio: 1, borderRadius: radii.md, overflow: "hidden",
-    borderWidth: 1, borderColor: colors.outlineVariant, backgroundColor: colors.surfaceLowest,
-  },
-  photoImage: { width: "100%", height: "100%" },
-  removeBadge: {
-    position: "absolute", top: 5, right: 5, width: 22, height: 22, borderRadius: radii.full,
-    backgroundColor: "rgba(44,22,14,0.55)", alignItems: "center", justifyContent: "center",
-  },
-  removeBadgePressed: { opacity: 0.6 },
-  // Dashed frame borrows the "target zone" idiom from the Coffee Compass tool — a cut-out
-  // waiting to be filled, in the same action-blue as every other affirmative affordance.
-  addTile: {
-    flexBasis: "31%", flexGrow: 0, maxWidth: "31%", aspectRatio: 1, borderRadius: radii.md, borderWidth: 1.5, borderStyle: "dashed",
-    borderColor: colors.primary, backgroundColor: "rgba(0,74,198,0.05)",
-    alignItems: "center", justifyContent: "center", gap: 4,
-  },
-  addTilePressed: { backgroundColor: "rgba(0,74,198,0.12)" },
-  // textAlign so a label wider than the tile (e.g. Italian "Aggiungi foto") stays
-  // centered under the + instead of left-aligning once it spans the full width.
-  addTileLabel: { color: colors.primary, textAlign: "center", paddingHorizontal: 4 },
   actions: { marginTop: spacing.section },
 });

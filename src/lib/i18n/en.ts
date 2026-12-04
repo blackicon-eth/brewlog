@@ -420,8 +420,8 @@ export const en = {
     loadErrorTitle: "Couldn't load roasters",
   },
   roasterDetail: {
-    coffeesSection: "Coffees",
-    archivedSection: "Archived",
+    emptyActiveTitle: "No active coffees",
+    emptyActiveBody: "Every bag from this roaster is archived. Add a new one to brew it.",
     emptyTitle: "No coffees from this roaster",
     emptyBody: "Add a bag and it will be filed here.",
     addCoffee: "Add coffee",
@@ -432,6 +432,7 @@ export const en = {
   roasterForm: {
     newTitle: "New roaster",
     editTitle: "Edit roaster",
+    photoSection: "Photo",
     roasterSection: "The roaster",
     nameLabel: "Name",
     namePlaceholder: "Sey Coffee",

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS roasters (
   location TEXT,
   website TEXT,
   notes TEXT,
+  photo_uri TEXT,
   created_at INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_roasters_name ON roasters(name COLLATE NOCASE);

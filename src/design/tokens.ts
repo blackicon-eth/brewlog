@@ -46,6 +46,15 @@ export const spacing = { base: 8, container: 20, stack: 16, section: 32, gutter:
 // top-anchored page (masthead, detail, forms) — keeps their top margins equal.
 export const screenTopGap = 12;
 
+// Serif titles that can wrap to two lines (a coffee's or roaster's name). The leading is
+// kept tight between lines, and the room EB Garamond's ascenders/descenders need on Android
+// (it clips them in a short line box) comes back as padding, so a one-line title measures
+// exactly what the old roomy line box did: lg 4 + 38 + 6 = 48, md 2 + 28 + 4 = 34.
+export const tightHeadline = {
+  lg: { lineHeight: 38, paddingTop: 4, paddingBottom: 6, includeFontPadding: false },
+  md: { lineHeight: 28, paddingTop: 2, paddingBottom: 4, includeFontPadding: false },
+} as const;
+
 // Motion — one shared speed ramp so every animation in the app agrees. Durations in ms
 // (Animated.timing); springs are ready-made presets for Animated.spring.
 export const motion = {

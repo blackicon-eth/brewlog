@@ -35,7 +35,7 @@ export const it = {
   },
   tabs: {
     home: "Home",
-    roasters: "Roaster",
+    roasters: "Torref.",
     brews: "Registro",
     chat: "Chat",
     tools: "Strumenti",
@@ -430,8 +430,8 @@ export const it = {
     loadErrorTitle: "Impossibile caricare le torrefazioni",
   },
   roasterDetail: {
-    coffeesSection: "Caffè",
-    archivedSection: "Archiviati",
+    emptyActiveTitle: "Nessun caffè attivo",
+    emptyActiveBody: "Tutte le buste di questa torrefazione sono archiviate. Aggiungine una nuova per prepararla.",
     emptyTitle: "Nessun caffè di questa torrefazione",
     emptyBody: "Aggiungi una busta e la troverai qui.",
     addCoffee: "Nuovo caffè",
@@ -442,6 +442,7 @@ export const it = {
   roasterForm: {
     newTitle: "Nuova torrefazione",
     editTitle: "Modifica torrefazione",
+    photoSection: "Foto",
     roasterSection: "La torrefazione",
     nameLabel: "Nome",
     namePlaceholder: "Sey Coffee",

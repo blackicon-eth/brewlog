@@ -9,8 +9,10 @@ export const LEDGER_FORMAT = "brewlog-ledger";
 export const LEDGER_VERSION = 5;
 
 export type LedgerPhoto = { id: string; coffeeId: string; position: number; dataBase64: string; createdAt: number };
+// A roaster as filed: its picture travels inside the file (base64), not as a device path.
+export type LedgerRoaster = Omit<Roaster, "photoUri"> & { photoBase64?: string | null };
 export type LedgerPayload = {
-  coffees: Coffee[]; brews: Brew[]; photos: LedgerPhoto[]; recipes: Recipe[]; roasters: Roaster[];
+  coffees: Coffee[]; brews: Brew[]; photos: LedgerPhoto[]; recipes: Recipe[]; roasters: LedgerRoaster[];
 };
 export type LedgerParseResult =
   | { ok: true; payload: LedgerPayload }
@@ -19,7 +21,7 @@ export type LedgerParseResult =
 // Field lists drive both serialization (whitelist — join extras like BrewWithCoffee's
 // roaster/coffeeName can never leak into the file) and validation.
 const COFFEE_OPTIONAL_STRINGS = ["origin", "process", "roastLevel", "roastDate", "notes"] as const;
-const ROASTER_OPTIONAL_STRINGS = ["location", "website", "notes"] as const;
+const ROASTER_OPTIONAL_STRINGS = ["location", "website", "notes", "photoBase64"] as const;
 const BREW_REQUIRED_NUMBERS = ["brewedAt", "doseG", "waterG", "ratio", "createdAt"] as const;
 const BREW_OPTIONAL_NUMBERS = [
   "waterTempC", "pours", "pourIntervalS", "totalTimeS", "tds", "ey",
@@ -27,10 +29,10 @@ const BREW_OPTIONAL_NUMBERS = [
 ] as const;
 const BREW_OPTIONAL_STRINGS = ["grind", "dripper", "filterType", "notes"] as const;
 
-function roasterOut(r: Roaster): Required<Roaster> {
+function roasterOut(r: LedgerRoaster): Required<LedgerRoaster> {
   return {
     id: r.id, name: r.name, location: r.location ?? null, website: r.website ?? null,
-    notes: r.notes ?? null, createdAt: r.createdAt,
+    notes: r.notes ?? null, photoBase64: r.photoBase64 ?? null, createdAt: r.createdAt,
   };
 }
 
@@ -82,7 +84,7 @@ function recipeOut(r: Recipe): Recipe {
 
 export function serializeLedger(
   coffees: Coffee[], brews: Brew[], exportedAt: string,
-  photos: LedgerPhoto[] = [], recipes: Recipe[] = [], roasters: Roaster[] = []
+  photos: LedgerPhoto[] = [], recipes: Recipe[] = [], roasters: LedgerRoaster[] = []
 ): string {
   return JSON.stringify(
     {
@@ -136,8 +138,8 @@ export function parseLedgerFile(text: string): LedgerParseResult {
 
   // Files before v5 have no roasters: their coffees carry the roaster's name only, and
   // the import files each name under a roaster (see createCoffee).
-  const roasters: Roaster[] = [];
-  const roastersById = new Map<string, Roaster>();
+  const roasters: LedgerRoaster[] = [];
+  const roastersById = new Map<string, LedgerRoaster>();
   const roasterKeys = new Set<string>();
   const rawRoasters = Array.isArray(raw.roasters) ? raw.roasters : [];
   for (let i = 0; i < rawRoasters.length; i++) {
@@ -157,7 +159,7 @@ export function parseLedgerFile(text: string): LedgerParseResult {
     const key = roasterKey(r.name as string);
     if (roasterKeys.has(key)) return { ok: false, reason: `${label} repeats the name of an earlier roaster.` };
     roasterKeys.add(key);
-    const roaster = roasterOut(r as unknown as Roaster);
+    const roaster = roasterOut(r as unknown as LedgerRoaster);
     roastersById.set(roaster.id, roaster);
     roasters.push(roaster);
   }
@@ -179,7 +181,7 @@ export function parseLedgerFile(text: string): LedgerParseResult {
       return { ok: false, reason: `${label} has an invalid archived flag.` };
     }
     // A named roaster must be in the file; its name wins over the coffee's copy of it.
-    let roaster: Roaster | undefined;
+    let roaster: LedgerRoaster | undefined;
     if (c.roasterId !== undefined && c.roasterId !== null) {
       roaster = typeof c.roasterId === "string" ? roastersById.get(c.roasterId) : undefined;
       if (!roaster) return { ok: false, reason: `${label} belongs to a roaster that isn't in the file.` };

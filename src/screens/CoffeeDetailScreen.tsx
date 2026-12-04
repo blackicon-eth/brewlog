@@ -17,7 +17,7 @@ import { methodShortLabel } from "../lib/i18n/labels";
 import type { Dict } from "../lib/i18n/en";
 import { useI18n } from "../i18n/LocaleProvider";
 import { AppText, BrewLogRow, Fab, Chevron, ClockIcon, ArchiveIcon, BookIcon, PhotoViewer, useAppModal } from "../components/ui";
-import { colors, motion, radii, spacing, screenTopGap } from "../design/tokens";
+import { colors, motion, radii, spacing, screenTopGap, tightHeadline } from "../design/tokens";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "CoffeeDetail">;
 type Rt = RouteProp<RootStackParamList, "CoffeeDetail">;
@@ -280,9 +280,9 @@ const styles = StyleSheet.create({
   archivedText: { color: colors.onSurfaceVariant, letterSpacing: 0.4 },
   // Name on the left, the circular recipe-book button pinned to the right of the same line.
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, marginTop: 6 },
-  // flexShrink so a long name wraps instead of shoving the button off-screen; extra line
-  // height so EB Garamond's descenders (the "g" tail) aren't clipped on Android.
-  title: { flexShrink: 1, lineHeight: 48 },
+  // flexShrink so a long name wraps instead of shoving the button off-screen, with tight
+  // leading between its lines (tightHeadline keeps the descender room as padding).
+  title: { flexShrink: 1, ...tightHeadline.lg },
   // Quiet ringed disc in the Edit-pill's language (hairline ring, muted espresso ink) —
   // a tappable "recipe book" affordance, no elevation (Fabric flickers elevation on
   // restyle; the app uses borders instead).

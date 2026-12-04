@@ -16,6 +16,7 @@ const ADDED_COLUMNS: [table: string, definition: string][] = [
   ["brews", "ey REAL"],
   ["coffees", "archived INTEGER NOT NULL DEFAULT 0"],
   ["coffees", "roaster_id TEXT REFERENCES roasters(id)"],
+  ["roasters", "photo_uri TEXT"],
 ];
 
 async function addColumnIfMissing(db: Db, table: string, definition: string): Promise<void> {

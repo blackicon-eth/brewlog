@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,9 +11,10 @@ import {
 } from "../db/roasters";
 import { makeId } from "../lib/ids";
 import { tidyRoasterName } from "../lib/roasterName";
-import { AppText, TextField, PillButton, Chevron, TrashIcon, useAppModal } from "../components/ui";
+import * as photoStore from "../media/photoStore";
+import { AppText, TextField, PillButton, Chevron, TrashIcon, PhotoTile, AddPhotoTile, useAppModal } from "../components/ui";
 import { useI18n } from "../i18n/LocaleProvider";
-import { colors, radii, spacing, screenTopGap } from "../design/tokens";
+import { colors, radii, spacing, screenTopGap, tightHeadline } from "../design/tokens";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "RoasterForm">;
 type Rt = RouteProp<RootStackParamList, "RoasterForm">;
@@ -21,6 +22,10 @@ type Rt = RouteProp<RootStackParamList, "RoasterForm">;
 // New roaster / edit roaster. A rename reaches every coffee of theirs (updateRoaster keeps
 // the coffees' copy of the name in step). Delete is offered only in edit mode, and only goes
 // through once the roaster holds no coffees.
+//
+// The roaster's picture is one file. A freshly picked one is written to disk at once (like a
+// coffee photo), so the form owns it until save: replaced, removed or abandoned, it's
+// deleted; once saved, the picture it replaced is deleted instead.
 export function RoasterFormScreen() {
   const nav = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
@@ -34,6 +39,49 @@ export function RoasterFormScreen() {
   const [website, setWebsite] = useState("");
   const [notes, setNotes] = useState("");
   const [createdAt, setCreatedAt] = useState<number | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const savedPhotoRef = useRef<string | null>(null); // the picture on disk for this roaster
+  const photoRef = useRef<string | null>(null);
+  const savedRef = useRef(false);
+  const pickingRef = useRef(false);
+  useEffect(() => { photoRef.current = photo; }, [photo]);
+
+  // Unmount without saving: a picture picked here and never saved is ours to reclaim.
+  useEffect(() => () => {
+    const p = photoRef.current;
+    if (!savedRef.current && p && p !== savedPhotoRef.current) photoStore.deletePhotoFile(p);
+  }, []);
+
+  // Drop the current pick, deleting its file if this form wrote it.
+  function releasePhoto(next: string | null) {
+    if (photo && photo !== savedPhotoRef.current) photoStore.deletePhotoFile(photo);
+    setPhoto(next);
+  }
+
+  async function onAddPhoto() {
+    if (pickingRef.current) return;
+    const choice = await modal.choose({
+      title: t("coffeeForm.addPhotoModalTitle"),
+      options: [
+        { key: "camera", label: t("coffeeForm.takePhoto") },
+        { key: "gallery", label: t("coffeeForm.chooseFromGallery") },
+      ],
+    });
+    if (!choice) return;
+    pickingRef.current = true;
+    try {
+      if (choice === "camera") {
+        const r = await photoStore.takePhoto();
+        if (r === "denied") { await modal.alert(t("coffeeForm.cameraDeniedTitle"), t("coffeeForm.cameraDeniedBody")); return; }
+        if (r) releasePhoto(r.uri);
+      } else {
+        const [picked] = await photoStore.pickFromGallery(1);
+        if (picked) releasePhoto(picked.uri);
+      }
+    } finally {
+      pickingRef.current = false;
+    }
+  }
 
   useEffect(() => {
     if (!editingId) return;
@@ -47,6 +95,7 @@ export function RoasterFormScreen() {
         }
         setName(r.name); setLocation(r.location ?? ""); setWebsite(r.website ?? "");
         setNotes(r.notes ?? ""); setCreatedAt(r.createdAt);
+        savedPhotoRef.current = r.photoUri ?? null; setPhoto(r.photoUri ?? null);
       } catch (e: any) {
         modal.alert(t("roasterForm.openErrorTitle"), String(e?.message ?? e));
         nav.goBack();
@@ -60,11 +109,15 @@ export function RoasterFormScreen() {
     const roaster = {
       id: editingId ?? makeId(), name: tidy,
       location: location.trim() || null, website: website.trim() || null, notes: notes.trim() || null,
-      createdAt: createdAt ?? Date.now(),
+      photoUri: photo, createdAt: createdAt ?? Date.now(),
     };
     try {
       const db = await getDb();
       if (editingId) await updateRoaster(db, roaster); else await createRoaster(db, roaster);
+      // Only after the row is written: the picture it no longer shows can go.
+      savedRef.current = true;
+      const replaced = savedPhotoRef.current;
+      if (replaced && replaced !== photo) photoStore.deletePhotoFile(replaced);
       if (editingId) nav.goBack();
       else nav.replace("RoasterDetail", { roasterId: roaster.id });
     } catch (e: any) {
@@ -93,6 +146,8 @@ export function RoasterFormScreen() {
       });
       if (!ok) return;
       await deleteRoaster(db, editingId);
+      savedRef.current = true;
+      for (const p of new Set([savedPhotoRef.current, photo])) if (p) photoStore.deletePhotoFile(p);
       nav.navigate("Main");
     } catch (e: any) {
       modal.alert(t("roasterForm.deleteErrorTitle"), String(e?.message ?? e));
@@ -128,6 +183,15 @@ export function RoasterFormScreen() {
           {editingId ? t("roasterForm.editTitle") : t("roasterForm.newTitle")}
         </AppText>
 
+        <AppText variant="labelSm" style={styles.firstSection}>{t("roasterForm.photoSection")}</AppText>
+        <View style={styles.photoRow}>
+          {photo ? (
+            <PhotoTile uri={photo} onRemove={() => releasePhoto(null)} removeLabel={t("coffeeForm.removePhoto")} />
+          ) : (
+            <AddPhotoTile label={t("coffeeForm.addPhoto")} onPress={onAddPhoto} />
+          )}
+        </View>
+
         <AppText variant="labelSm" style={styles.section}>{t("roasterForm.roasterSection")}</AppText>
         <TextField label={t("roasterForm.nameLabel")} value={name} onChangeText={setName} placeholder={t("roasterForm.namePlaceholder")} required autoCapitalize="words" />
         <TextField label={t("roasterForm.locationLabel")} value={location} onChangeText={setLocation} placeholder={t("roasterForm.locationPlaceholder")} autoCapitalize="words" />
@@ -157,8 +221,10 @@ const styles = StyleSheet.create({
   },
   deletePressed: { opacity: 0.55, backgroundColor: "rgba(171,11,24,0.08)" },
   deleteText: { color: colors.tertiary },
-  // Roomy line box so EB Garamond descenders aren't clipped on Android.
-  title: { marginTop: 6, lineHeight: 44, includeFontPadding: false },
+  title: { marginTop: 6, ...tightHeadline.lg },
+  // The leading section (Photo) sits snug under the title, as on the coffee form.
+  firstSection: { marginTop: spacing.base, marginBottom: spacing.gutter },
+  photoRow: { flexDirection: "row" },
   section: { marginTop: spacing.section, marginBottom: spacing.gutter },
   actions: { marginTop: spacing.section },
 });

@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { AppText } from "./AppText";
 import { RatingChip, UnratedChip, RATING_CHIP_HEIGHT } from "./RatingChip";
 import { useI18n } from "../../i18n/LocaleProvider";
-import { colors, fonts, radii, spacing } from "../../design/tokens";
+import { colors, fonts, radii, spacing, tightHeadline } from "../../design/tokens";
 
 export type RoasterCardProps = {
   name: string;
@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.92, transform: [{ scale: 0.99 }] },
   topRow: { flexDirection: "row", alignItems: "center", gap: spacing.gutter },
   textCol: { flex: 1, minWidth: 0 },
-  // Extra line height so EB Garamond's descenders (g/y tails) aren't clipped.
-  name: { marginTop: 5, lineHeight: 34 },
+  // Tight leading for a two-line name; tightHeadline keeps the descender room as padding.
+  name: { marginTop: 5, ...tightHeadline.md },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant, marginVertical: 10 },
   meta: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",

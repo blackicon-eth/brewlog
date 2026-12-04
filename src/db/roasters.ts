@@ -14,7 +14,7 @@ export class RoasterNameTakenError extends Error {
 
 export function rowToRoaster(r: RoasterRow): Roaster {
   return {
-    id: r.id, name: r.name, location: r.location, website: r.website,
+    id: r.id, name: r.name, location: r.location, website: r.website, photoUri: r.photo_uri,
     notes: r.notes, createdAt: r.created_at,
   };
 }
@@ -45,8 +45,8 @@ export async function createRoaster(db: Db, r: Roaster): Promise<void> {
   const name = tidyRoasterName(r.name);
   await assertNameFree(db, name, null);
   await db.runAsync(
-    "INSERT INTO roasters (id, name, location, website, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    [r.id, name, r.location ?? null, r.website ?? null, r.notes ?? null, r.createdAt]
+    "INSERT INTO roasters (id, name, location, website, photo_uri, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [r.id, name, r.location ?? null, r.website ?? null, r.photoUri ?? null, r.notes ?? null, r.createdAt]
   );
 }
 
@@ -58,8 +58,8 @@ export async function updateRoaster(db: Db, r: Roaster): Promise<void> {
   await db.execAsync("BEGIN");
   try {
     await db.runAsync(
-      "UPDATE roasters SET name=?, location=?, website=?, notes=? WHERE id = ?",
-      [name, r.location ?? null, r.website ?? null, r.notes ?? null, r.id]
+      "UPDATE roasters SET name=?, location=?, website=?, photo_uri=?, notes=? WHERE id = ?",
+      [name, r.location ?? null, r.website ?? null, r.photoUri ?? null, r.notes ?? null, r.id]
     );
     await db.runAsync("UPDATE coffees SET roaster=? WHERE roaster_id = ?", [name, r.id]);
     await db.execAsync("COMMIT");
@@ -113,8 +113,9 @@ export async function backfillRoasters(db: Db): Promise<void> {
 }
 
 // A roaster with its shelf aggregates: how many bags, how many brews across them, their
-// mean rating, the last brew, and a cover (the first photo of its newest photographed
-// coffee). One grouped pass; COUNT(DISTINCT c.id) because the brew join repeats each coffee.
+// mean rating, the last brew, and a cover (the roaster's own picture, else the first photo
+// of its newest photographed coffee). One grouped pass; COUNT(DISTINCT c.id) because the
+// brew join repeats each coffee.
 export type RoasterWithStats = Roaster & {
   coffeeCount: number; brewCount: number; avg: number | null; lastBrewedAt: number | null;
   coverPhotoUri: string | null;
@@ -129,8 +130,8 @@ export async function listRoastersWithStats(db: Db, opts: { id?: string } = {}):
   >(
     `SELECT r.*, COUNT(DISTINCT c.id) AS coffee_count, COUNT(b.id) AS brew_count,
             AVG(b.rating) AS avg_rating, MAX(b.brewed_at) AS last_brewed_at,
-            (SELECT p.uri FROM coffee_photos p JOIN coffees pc ON pc.id = p.coffee_id
-              WHERE pc.roaster_id = r.id ORDER BY pc.created_at DESC, p.position LIMIT 1) AS cover_photo_uri
+            COALESCE(r.photo_uri, (SELECT p.uri FROM coffee_photos p JOIN coffees pc ON pc.id = p.coffee_id
+              WHERE pc.roaster_id = r.id ORDER BY pc.created_at DESC, p.position LIMIT 1)) AS cover_photo_uri
        FROM roasters r
        LEFT JOIN coffees c ON c.roaster_id = r.id
        LEFT JOIN brews b ON b.coffee_id = c.id

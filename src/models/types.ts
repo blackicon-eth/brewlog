@@ -6,6 +6,7 @@ export type Roaster = {
   name: string;
   location?: string | null; // free text, e.g. "Milan, Italy"
   website?: string | null;
+  photoUri?: string | null; // the roaster's own picture, a file under the app's photo dir
   notes?: string | null;
   createdAt: number;
 };
@@ -78,7 +79,7 @@ export type NewBrew = Omit<Brew, "id" | "ratio" | "createdAt">;
 // Snake-case shapes as returned from SQLite.
 export type RoasterRow = {
   id: string; name: string; location: string | null; website: string | null;
-  notes: string | null; created_at: number;
+  notes: string | null; photo_uri: string | null; created_at: number;
 };
 export type CoffeeRow = {
   id: string; roaster: string; roaster_id: string | null; name: string;

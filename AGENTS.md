@@ -56,7 +56,8 @@ SQL) in the core; screens should only wire hooks to components.
   `ledgerEvents` pub-sub). No React, no Expo imports. Fully tested.
 - `src/db` — data layer over a minimal async `Db` interface (`src/db/types.ts`). At runtime
   it's expo-sqlite; tests wrap in-memory `better-sqlite3` behind the same interface
-  (`src/db/testdb.ts`), so the whole layer is testable on Node. Schema: `roasters`, then
+  (`src/db/testdb.ts`), so the whole layer is testable on Node. Schema: `roasters` (with an
+  optional picture file in `photo_uri`, exported as base64 like coffee photos), then
   `coffees` (each points at its roaster via `roaster_id` and keeps a copy of the name in
   `roaster`, rewritten on rename by `updateRoaster`) with three child tables — `brews`,
   `coffee_photos`, and per-method `recipes` (PK `(coffee_id, method)`) — all `ON DELETE

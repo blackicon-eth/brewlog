@@ -88,7 +88,13 @@ export function SettingsScreen() {
         const brews = await listAllBrews(db);
         const allPhotos = await listAllPhotos(db);
         const recipes = await listAllRecipes(db);
-        const roasters = await listRoasters(db);
+        const roasters = [];
+        for (const { photoUri, ...r } of await listRoasters(db)) {
+          let photoBase64: string | null = null;
+          // Same rule as coffee photos: a missing file costs the picture, not the backup.
+          if (photoUri) photoBase64 = await photoStore.readPhotoBase64(photoUri).catch(() => null);
+          roasters.push({ ...r, photoBase64 });
+        }
         const ledgerPhotos = [];
         for (const p of allPhotos) {
           let dataBase64: string;
@@ -185,30 +191,41 @@ export function SettingsScreen() {
         }
 
         try {
-          const oldPhotos = await listAllPhotos(db); // capture BEFORE writing anything
+          // Capture BEFORE writing anything: the files the current ledger points at.
+          const oldUris = new Set([
+            ...(await listAllPhotos(db)).map((p) => p.uri),
+            ...(await listRoasters(db)).flatMap((r) => (r.photoUri ? [r.photoUri] : [])),
+          ]);
           const written: { id: string; coffeeId: string; uri: string; position: number; createdAt: number }[] = [];
+          const writtenUris: string[] = [];
           try {
             for (const lp of parsed.payload.photos) {
               const uri = await photoStore.writePhotoFromBase64(lp.id, lp.dataBase64);
               written.push({ id: lp.id, coffeeId: lp.coffeeId, uri, position: lp.position, createdAt: lp.createdAt });
+              writtenUris.push(uri);
+            }
+            const roasters = [];
+            for (const { photoBase64, ...r } of parsed.payload.roasters) {
+              const photoUri = photoBase64 ? await photoStore.writePhotoFromBase64(`roaster-${r.id}`, photoBase64) : null;
+              if (photoUri) writtenUris.push(photoUri);
+              roasters.push({ ...r, photoUri });
             }
             await replaceLedger(db, {
               coffees: parsed.payload.coffees,
               brews: parsed.payload.brews,
               photos: written,
               recipes: parsed.payload.recipes,
-              roasters: parsed.payload.roasters,
+              roasters,
             });
           } catch (e) {
             // Roll back only the files we just wrote (skip any that overwrote an existing
             // path); the DB rolled back too, so the old ledger + its files stay intact.
-            const oldUris = new Set(oldPhotos.map((p) => p.uri));
-            for (const w of written) if (!oldUris.has(w.uri)) photoStore.deletePhotoFile(w.uri);
+            for (const uri of writtenUris) if (!oldUris.has(uri)) photoStore.deletePhotoFile(uri);
             throw e;
           }
           // Success: drop old photo files the imported ledger no longer references.
-          const newUris = new Set(written.map((w) => w.uri));
-          for (const p of oldPhotos) if (!newUris.has(p.uri)) photoStore.deletePhotoFile(p.uri);
+          const newUris = new Set(writtenUris);
+          for (const uri of oldUris) if (!newUris.has(uri)) photoStore.deletePhotoFile(uri);
         } catch {
           await modal.alert(t("settings.importFailedTitle"), t("settings.importFailedBody"));
           return;

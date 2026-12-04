@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
@@ -10,14 +10,16 @@ import { listRoastersWithStats, type RoasterWithStats } from "../db/roasters";
 import { listCoffeesWithStats, type CoffeeWithStats } from "../db/coffees";
 import { websiteLabel, websiteUrl } from "../lib/website";
 import { useI18n } from "../i18n/LocaleProvider";
-import { AppText, Chevron, CoffeeCard, Fab, RatingChip, useAppModal } from "../components/ui";
-import { colors, radii, spacing, screenTopGap } from "../design/tokens";
+import { AppText, Chevron, CoffeeCard, Fab, PhotoViewer, RatingChip, SegmentedTabs, type SegmentedTab, useAppModal } from "../components/ui";
+import { colors, radii, spacing, screenTopGap, tightHeadline } from "../design/tokens";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "RoasterDetail">;
 type Rt = RouteProp<RootStackParamList, "RoasterDetail">;
 
-// One roaster's page: who they are (place, site, your notes), how their coffees have gone in
-// the cup, and every bag of theirs in the ledger, active ones first, finished ones below.
+// One roaster's page: who they are (picture, place, site, your notes), how their coffees
+// have gone in the cup, and their bags in the ledger, behind the same Active / Archived
+// filter as the Home shelf.
+type ShelfView = "active" | "archived";
 export function RoasterDetailScreen() {
   const nav = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
@@ -26,6 +28,15 @@ export function RoasterDetailScreen() {
   const { t, tn } = useI18n();
   const [roaster, setRoaster] = useState<RoasterWithStats | null>(null);
   const [coffees, setCoffees] = useState<CoffeeWithStats[]>([]);
+  const [view, setView] = useState<ShelfView>("active");
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
+  const SHELF_OPTIONS = useMemo<SegmentedTab<ShelfView>[]>(
+    () => [
+      { value: "active", label: t("home.active") },
+      { value: "archived", label: t("home.archived") },
+    ],
+    [t],
+  );
 
   const load = useCallback(() => {
     (async () => {
@@ -46,8 +57,7 @@ export function RoasterDetailScreen() {
   }, [params.roasterId, nav, modal, t]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const active = useMemo(() => coffees.filter((c) => !c.archived), [coffees]);
-  const archived = useMemo(() => coffees.filter((c) => c.archived), [coffees]);
+  const shown = useMemo(() => coffees.filter((c) => (view === "archived" ? c.archived : !c.archived)), [coffees, view]);
   const tally = roaster
     ? [tn("common.coffeeCount", roaster.coffeeCount), tn("common.brewCount", roaster.brewCount)].join(" · ")
     : "";
@@ -94,6 +104,17 @@ export function RoasterDetailScreen() {
             </View>
             <AppText variant="labelMd" style={styles.tally}>{tally}</AppText>
 
+            {roaster.photoUri ? (
+              <Pressable
+                onPress={() => setViewerUri(roaster.photoUri!)}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={t("coffeeDetail.viewPhotoA11y")}
+                style={styles.photoWrap}
+              >
+                <Image source={{ uri: roaster.photoUri }} style={styles.photo} resizeMode="cover" />
+              </Pressable>
+            ) : null}
+
             {roaster.website ? (
               <Pressable
                 onPress={() => void Linking.openURL(websiteUrl(roaster.website!))}
@@ -113,26 +134,30 @@ export function RoasterDetailScreen() {
                 <AppText variant="headlineMd" style={styles.emptyTitle}>{t("roasterDetail.emptyTitle")}</AppText>
                 <AppText variant="bodyMd" style={styles.emptyBody}>{t("roasterDetail.emptyBody")}</AppText>
               </View>
-            ) : null}
-
-            {active.length > 0 ? (
+            ) : (
               <>
-                <AppText variant="labelMd" style={styles.section}>{t("roasterDetail.coffeesSection")}</AppText>
-                <View style={styles.cards}>{active.map(card)}</View>
+                <SegmentedTabs options={SHELF_OPTIONS} value={view} onChange={setView} style={styles.toggle} />
+                {shown.length > 0 ? (
+                  <View style={styles.cards}>{shown.map(card)}</View>
+                ) : (
+                  <View style={styles.empty}>
+                    <AppText variant="headlineMd" style={styles.emptyTitle}>
+                      {view === "archived" ? t("home.emptyArchivedTitle") : t("roasterDetail.emptyActiveTitle")}
+                    </AppText>
+                    <AppText variant="bodyMd" style={styles.emptyBody}>
+                      {view === "archived" ? t("home.emptyArchivedBody") : t("roasterDetail.emptyActiveBody")}
+                    </AppText>
+                  </View>
+                )}
               </>
-            ) : null}
-            {archived.length > 0 ? (
-              <>
-                <AppText variant="labelMd" style={styles.section}>{t("roasterDetail.archivedSection")}</AppText>
-                <View style={styles.cards}>{archived.map(card)}</View>
-              </>
-            ) : null}
+            )}
           </>
         ) : null}
       </ScrollView>
       {roaster ? (
         <Fab label={t("roasterDetail.addCoffee")} onPress={() => nav.navigate("CoffeeForm", { roasterId: params.roasterId })} />
       ) : null}
+      <PhotoViewer uri={viewerUri} onClose={() => setViewerUri(null)} />
     </View>
   );
 }
@@ -145,15 +170,22 @@ const styles = StyleSheet.create({
   editBtn: { borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radii.full, paddingHorizontal: 14, paddingVertical: 7 },
   editText: { color: colors.onSurfaceVariant },
   // Name on the left, the average rating pinned right on the same line (as on a brew).
-  // flexShrink lets a long name wrap; the tall line box keeps EB Garamond's descenders.
+  // flexShrink lets a long name wrap, with tight leading between its lines.
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, marginTop: 6 },
-  title: { flexShrink: 1, lineHeight: 48 },
+  title: { flexShrink: 1, ...tightHeadline.lg },
   tally: { marginTop: 6, color: colors.secondary },
+  // The roaster's own picture: a framed square like the coffee page's photo strip.
+  photoWrap: { alignSelf: "flex-start", marginTop: 16 },
+  photo: {
+    width: 76, height: 76, borderRadius: radii.md, borderWidth: 1, borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainer,
+  },
   website: { alignSelf: "flex-start", marginTop: 12, borderRadius: radii.sm },
   websitePressed: { opacity: 0.55 },
   websiteText: { color: colors.primary, textDecorationLine: "underline" },
   notes: { marginTop: 16, color: colors.onSurface },
-  section: { marginTop: spacing.section, marginBottom: 10, color: colors.secondary },
+  // The Active / Archived filter: the Home shelf's own control, spaced like a section.
+  toggle: { marginTop: spacing.section, marginBottom: spacing.stack },
   cards: { gap: spacing.stack },
   empty: { marginTop: 40, alignItems: "center", paddingHorizontal: 24 },
   // Roomy line box so EB Garamond descenders aren't clipped on Android.

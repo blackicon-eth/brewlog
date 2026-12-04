@@ -101,6 +101,17 @@ describe("roasters", () => {
     expect((await listCoffeesWithStats(db, { roasterId: "r1" })).map((c) => c.id).sort()).toEqual(["bare", "new", "old"]);
     expect(await listCoffeesWithStats(db, { roasterId: "r2" })).toEqual([]);
   });
+
+  it("covers a roaster with its own picture first, then a bag's", async () => {
+    const db = await makeTestDb();
+    await createRoaster(db, roaster());
+    await createCoffee(db, coffee({ roasterId: "r1" }));
+    await createCoffeePhoto(db, { id: "p", coffeeId: "c1", uri: "file:///bag.jpg", position: 0, createdAt: 1 });
+    expect((await listRoastersWithStats(db))[0].coverPhotoUri).toBe("file:///bag.jpg");
+    await updateRoaster(db, roaster({ photoUri: "file:///roaster.jpg" }));
+    expect((await listRoastersWithStats(db))[0].coverPhotoUri).toBe("file:///roaster.jpg");
+    expect((await getRoaster(db, "r1"))?.photoUri).toBe("file:///roaster.jpg");
+  });
 });
 
 describe("importing a ledger", () => {
@@ -123,7 +134,9 @@ describe("importing a ledger", () => {
       coffees: [coffee({ id: "a", roaster: "La Cabra", roasterId: "r9" })],
       brews: [],
     });
-    expect(await listRoasters(db)).toEqual([{ id: "r9", name: "La Cabra", location: "Aarhus", website: null, notes: null, createdAt: 1 }]);
+    expect(await listRoasters(db)).toEqual([
+      { id: "r9", name: "La Cabra", location: "Aarhus", website: null, photoUri: null, notes: null, createdAt: 1 },
+    ]);
     expect((await getCoffee(db, "a"))?.roasterId).toBe("r9");
   });
 });
