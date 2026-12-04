@@ -18,16 +18,20 @@ export type RoasterCardProps = {
 
 const COVER_SIZE = 48;
 
-// The roaster's face on the shelf: one of its own bags when any was photographed,
+// The roaster's face: its own picture or one of its bags when any was photographed,
 // otherwise its initial set in the display serif, the same letterform as the name beside it.
-function RoasterCover({ name, photoUri }: { name: string; photoUri?: string | null }) {
+// Also fronts the roaster picker in the coffee form, at a smaller size.
+export function RoasterCover({ name, photoUri, size = COVER_SIZE }: { name: string; photoUri?: string | null; size?: number }) {
+  const letter = size * 0.54;
   return (
-    <View style={styles.cover}>
+    <View style={[styles.cover, { width: size, height: size }]}>
       {photoUri ? (
         <Image source={{ uri: photoUri }} style={styles.coverImage} resizeMode="cover" />
       ) : (
         <View style={styles.monogramTile}>
-          <Text style={styles.monogram} allowFontScaling={false}>{name.trim().charAt(0).toUpperCase()}</Text>
+          <Text style={[styles.monogram, { fontSize: letter, lineHeight: letter * 1.23 }]} allowFontScaling={false}>
+            {name.trim().charAt(0).toUpperCase()}
+          </Text>
         </View>
       )}
     </View>
@@ -80,8 +84,6 @@ const styles = StyleSheet.create({
   },
   metaText: { letterSpacing: 0.5, flexShrink: 1 },
   cover: {
-    width: COVER_SIZE,
-    height: COVER_SIZE,
     borderRadius: radii.base,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.outlineVariant,
@@ -91,5 +93,5 @@ const styles = StyleSheet.create({
   coverImage: { width: "100%", height: "100%" },
   monogramTile: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceContainer },
   // Fixed size (no font scaling): the tile is a fixed square, and the letter is its art.
-  monogram: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.secondary, includeFontPadding: false },
+  monogram: { fontFamily: fonts.display, color: colors.secondary, includeFontPadding: false },
 });

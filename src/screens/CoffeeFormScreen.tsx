@@ -8,12 +8,12 @@ import type { RootStackParamList } from "../navigation/types";
 import { getDb } from "../db/database";
 import { getCoffee, createCoffee, updateCoffee, deleteCoffee, setCoffeeArchived } from "../db/coffees";
 import { listPhotosForCoffee, createCoffeePhoto, deleteCoffeePhoto, updateCoffeePhotoPosition, countPhotosByUri } from "../db/coffeePhotos";
-import { getRoaster, listRoastersWithStats } from "../db/roasters";
-import type { Roaster } from "../models/types";
+import { getRoaster, listRoastersWithStats, type RoasterWithStats } from "../db/roasters";
+import { roasterKey } from "../lib/roasterName";
 import * as photoStore from "../media/photoStore";
 import { makeId } from "../lib/ids";
 import { AppText, TextField, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, ArchiveIcon, PhotoTile, AddPhotoTile, useAppModal } from "../components/ui";
-import { RoasterField } from "../components/RoasterField";
+import { RoasterField, type RoasterPick } from "../components/RoasterField";
 import { buildCoffeeIntakePrompt, parseCoffeeIntake, type CoffeeIntake } from "../qvac/intake";
 import { useQvac } from "../qvac/QvacProvider";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -38,7 +38,10 @@ export function CoffeeFormScreen() {
   // the page empty forever). A clone is also prefilled, so it skips the intake too.
   const [revealed, setRevealed] = useState(!!editingId || !!cloneFromId || !aiEnabled);
 
-  const [roaster, setRoaster] = useState("");
+  // The roaster box's search text, and what it settled on: nothing yet, an existing roaster,
+  // or a new name the save will file.
+  const [roasterQuery, setRoasterQuery] = useState("");
+  const [roasterPick, setRoasterPick] = useState<RoasterPick | null>(null);
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("");
   const [process, setProcess] = useState("");
@@ -58,9 +61,26 @@ export function CoffeeFormScreen() {
   const savedRef = useRef(false);
   const photosRef = useRef(photos);
   const pickingRef = useRef(false);
+  // The roaster search lists its matches under the box, where the keyboard would cover
+  // them: focusing it scrolls the form so the section opens the screen, list in view.
+  // A blank form is barely taller than the screen, so there's room to scroll only once
+  // the keyboard has shrunk the view: the scroll waits for that resize (onLayout below),
+  // with a direct try for when the keyboard was already up.
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const roasterYRef = useRef(0);
+  const revealPendingRef = useRef(false);
+  function scrollToRoaster() {
+    const sectionHead = 44; // "The bean" label above the field, plus air under the status bar
+    scrollRef.current?.scrollTo({ y: Math.max(0, roasterYRef.current - insets.top - sectionHead), animated: true });
+  }
+  function revealRoasterList() {
+    scrollToRoaster();
+    revealPendingRef.current = true;
+    setTimeout(() => { revealPendingRef.current = false; }, 1000);
+  }
 
-  // The ledger's roasters for the roaster field's picks, most recently brewed first.
-  const [roasters, setRoasters] = useState<Roaster[]>([]);
+  // The ledger's roasters for the roaster picker, most recently brewed first.
+  const [roasters, setRoasters] = useState<RoasterWithStats[]>([]);
   useEffect(() => {
     (async () => {
       try {
@@ -69,10 +89,10 @@ export function CoffeeFormScreen() {
         // Opened from a roaster's page: the new bag starts out filed under that roaster.
         if (params?.roasterId && !editingId && !cloneFromId) {
           const r = await getRoaster(db, params.roasterId);
-          if (r) setRoaster(r.name);
+          if (r) setRoasterPick({ id: r.id, name: r.name });
         }
       } catch {
-        // The picks are a convenience: without them the field still takes a typed name.
+        // The picker is a convenience: without the list, "Create" still files a typed name.
       }
     })();
   }, []);
@@ -89,7 +109,7 @@ export function CoffeeFormScreen() {
           nav.goBack();
           return;
         }
-        setRoaster(c.roaster); setName(c.name); setOrigin(c.origin ?? "");
+        setRoasterPick({ id: c.roasterId ?? null, name: c.roaster }); setName(c.name); setOrigin(c.origin ?? "");
         setProcess(c.process ?? ""); setRoastLevel(c.roastLevel ?? "");
         setNotes(c.notes ?? "");
         if (editingId) {
@@ -167,7 +187,13 @@ export function CoffeeFormScreen() {
   }
 
   function applyParsed(p: CoffeeIntake) {
-    if (p.roaster) setRoaster(p.roaster);
+    // A name the ledger already knows is picked outright; any other waits in the search
+    // box with its near matches below, for the user to pick one or create it.
+    if (p.roaster) {
+      const known = roasters.find((r) => roasterKey(r.name) === roasterKey(p.roaster!));
+      if (known) { setRoasterPick({ id: known.id, name: known.name }); }
+      else { setRoasterPick(null); setRoasterQuery(p.roaster); }
+    }
     if (p.name) setName(p.name);
     if (p.origin) setOrigin(p.origin);
     if (p.process) setProcess(p.process);
@@ -178,12 +204,16 @@ export function CoffeeFormScreen() {
   }
 
   async function onSave() {
-    if (!roaster.trim() || !name.trim()) { modal.alert(t("coffeeForm.missingTitle"), t("coffeeForm.missingBody")); return; }
+    if (!roasterPick && roasterQuery.trim()) {
+      modal.alert(t("coffeeForm.roasterUnpickedTitle"), t("coffeeForm.roasterUnpickedBody", { name: roasterQuery.trim() }));
+      return;
+    }
+    if (!roasterPick || !name.trim()) { modal.alert(t("coffeeForm.missingTitle"), t("coffeeForm.missingBody")); return; }
     try {
       const db = await getDb();
       const coffee = {
         id: coffeeIdRef.current,
-        roaster: roaster.trim(), name: name.trim(),
+        roaster: roasterPick.name, roasterId: roasterPick.id ?? undefined, name: name.trim(),
         origin: origin.trim() || null, process: process.trim() || null,
         roastLevel: roastLevel.trim() || null, roastDate: roastDate.trim() || null,
         notes: notes.trim() || null, archived, createdAt: createdAt ?? Date.now(),
@@ -277,6 +307,8 @@ export function CoffeeFormScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <StatusBar style="dark" />
       <ScrollView
+        ref={scrollRef}
+        onLayout={() => { if (revealPendingRef.current) { revealPendingRef.current = false; scrollToRoaster(); } }}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + screenTopGap, paddingBottom: insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -339,7 +371,13 @@ export function CoffeeFormScreen() {
             </View>
 
             <AppText variant="labelSm" style={styles.section}>{t("coffeeForm.beanSection")}</AppText>
-            <RoasterField value={roaster} onChangeText={setRoaster} roasters={roasters} />
+            <View onLayout={(e) => { roasterYRef.current = e.nativeEvent.layout.y; }}>
+              <RoasterField
+                query={roasterQuery} onQueryChange={setRoasterQuery}
+                pick={roasterPick} onPick={setRoasterPick}
+                roasters={roasters} onSearchFocus={revealRoasterList}
+              />
+            </View>
             <TextField label={t("coffeeForm.nameLabel")} value={name} onChangeText={setName} placeholder={t("coffeeForm.namePlaceholder")} required autoCapitalize="words" />
 
             <AppText variant="labelSm" style={styles.section}>{t("coffeeForm.detailsSection")}</AppText>
