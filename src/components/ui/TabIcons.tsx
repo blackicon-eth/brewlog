@@ -101,8 +101,10 @@ export function DropIcon({ size = 24, color }: TabIconProps) {
 export function SparkGlyph({ size = 24, color }: TabIconProps) {
   return (
     <View style={[styles.box, { width: size, height: size }]}>
-      {/* Raise a touch — the ✦ glyph sits low on its text box. */}
-      <Text style={{ fontSize: size * 1.08, lineHeight: size * 1.12, color, includeFontPadding: false, fontFamily: fonts.sansMedium, transform: [{ translateY: -size * 0.09 }] }}>✦</Text>
+      {/* Raise a touch — the ✦ glyph sits low on its text box. Enlarged with a scale, not a
+          bigger font: a larger font overflows the one-line text box and Android clips the
+          glyph's lower point, while a scale paints the same, unclipped glyph bigger. */}
+      <Text style={{ fontSize: size * 0.96, lineHeight: size, color, includeFontPadding: false, fontFamily: fonts.sansMedium, transform: [{ translateY: -size * 0.08 }, { scale: 1.12 }] }}>✦</Text>
     </View>
   );
 }
