@@ -88,6 +88,9 @@ const styles = StyleSheet.create({
   recipe: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.onSurface },
   ratio: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.onSurfaceVariant },
   meta: { marginTop: 3, fontSize: 14, lineHeight: 20 },
-  right: { alignItems: "flex-end", gap: 8, paddingTop: ROW_PAD + 2, paddingBottom: ROW_PAD, marginLeft: 12 },
-  time: { color: colors.secondary },
+  // The right rail spans the row: the time pinned at the top, level with the roaster
+  // kicker, and the rating chip centred on the whole brew. minWidth keeps the rail wide
+  // enough for the time on unrated rows, where no chip sizes it.
+  right: { alignSelf: "stretch", alignItems: "flex-end", justifyContent: "center", marginLeft: 12, minWidth: 40 },
+  time: { position: "absolute", top: ROW_PAD + 2, right: 0, color: colors.secondary },
 });
