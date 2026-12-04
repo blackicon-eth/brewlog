@@ -9,10 +9,11 @@ import { getDb } from "../db/database";
 import { getCoffee, createCoffee, updateCoffee, deleteCoffee, setCoffeeArchived } from "../db/coffees";
 import { listPhotosForCoffee, createCoffeePhoto, deleteCoffeePhoto, updateCoffeePhotoPosition, countPhotosByUri } from "../db/coffeePhotos";
 import { getRoaster, listRoastersWithStats, type RoasterWithStats } from "../db/roasters";
+import { roasterKey } from "../lib/roasterName";
 import * as photoStore from "../media/photoStore";
 import { makeId } from "../lib/ids";
 import { AppText, TextField, PillButton, NaturalLanguageIntake, Chevron, TrashIcon, ArchiveIcon, PhotoTile, AddPhotoTile, useAppModal } from "../components/ui";
-import { RoasterField } from "../components/RoasterField";
+import { RoasterField, type RoasterPick } from "../components/RoasterField";
 import { buildCoffeeIntakePrompt, parseCoffeeIntake, type CoffeeIntake } from "../qvac/intake";
 import { useQvac } from "../qvac/QvacProvider";
 import { useI18n } from "../i18n/LocaleProvider";
@@ -37,9 +38,11 @@ export function CoffeeFormScreen() {
   // the page empty forever). A clone is also prefilled, so it skips the intake too.
   const [revealed, setRevealed] = useState(!!editingId || !!cloneFromId || !aiEnabled);
 
-  // The roaster's name as typed or picked; saving resolves it to the ledger's roaster of
-  // that name, or files a new one.
+  // The roaster: picked from the dropdown (an existing one, or a new one the save creates),
+  // or else just the typed name, which saving resolves to the roaster of that name or files
+  // as new.
   const [roaster, setRoaster] = useState("");
+  const [roasterPick, setRoasterPick] = useState<RoasterPick | null>(null);
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("");
   const [process, setProcess] = useState("");
@@ -87,7 +90,7 @@ export function CoffeeFormScreen() {
         // Opened from a roaster's page: the new bag starts out filed under that roaster.
         if (params?.roasterId && !editingId && !cloneFromId) {
           const r = await getRoaster(db, params.roasterId);
-          if (r) setRoaster(r.name);
+          if (r) setRoasterPick({ id: r.id, name: r.name });
         }
       } catch {
         // The picker is a convenience: without the list, "Create" still files a typed name.
@@ -107,7 +110,7 @@ export function CoffeeFormScreen() {
           nav.goBack();
           return;
         }
-        setRoaster(c.roaster); setName(c.name); setOrigin(c.origin ?? "");
+        setRoasterPick({ id: c.roasterId ?? null, name: c.roaster }); setName(c.name); setOrigin(c.origin ?? "");
         setProcess(c.process ?? ""); setRoastLevel(c.roastLevel ?? "");
         setNotes(c.notes ?? "");
         if (editingId) {
@@ -185,7 +188,12 @@ export function CoffeeFormScreen() {
   }
 
   function applyParsed(p: CoffeeIntake) {
-    if (p.roaster) setRoaster(p.roaster);
+    // A name the ledger already knows is picked outright; any other stays a typed name.
+    if (p.roaster) {
+      const known = roasters.find((r) => roasterKey(r.name) === roasterKey(p.roaster!));
+      if (known) setRoasterPick({ id: known.id, name: known.name });
+      else { setRoasterPick(null); setRoaster(p.roaster); }
+    }
     if (p.name) setName(p.name);
     if (p.origin) setOrigin(p.origin);
     if (p.process) setProcess(p.process);
@@ -196,12 +204,13 @@ export function CoffeeFormScreen() {
   }
 
   async function onSave() {
-    if (!roaster.trim() || !name.trim()) { modal.alert(t("coffeeForm.missingTitle"), t("coffeeForm.missingBody")); return; }
+    const roasterName = roasterPick?.name ?? roaster.trim();
+    if (!roasterName || !name.trim()) { modal.alert(t("coffeeForm.missingTitle"), t("coffeeForm.missingBody")); return; }
     try {
       const db = await getDb();
       const coffee = {
         id: coffeeIdRef.current,
-        roaster: roaster.trim(), name: name.trim(),
+        roaster: roasterName, roasterId: roasterPick?.id ?? undefined, name: name.trim(),
         origin: origin.trim() || null, process: process.trim() || null,
         roastLevel: roastLevel.trim() || null, roastDate: roastDate.trim() || null,
         notes: notes.trim() || null, archived, createdAt: createdAt ?? Date.now(),
@@ -360,7 +369,11 @@ export function CoffeeFormScreen() {
 
             <AppText variant="labelSm" style={styles.section}>{t("coffeeForm.beanSection")}</AppText>
             <View onLayout={(e) => { roasterYRef.current = e.nativeEvent.layout.y; }}>
-              <RoasterField value={roaster} onChangeText={setRoaster} roasters={roasters} onSearchFocus={revealRoasterList} />
+              <RoasterField
+                value={roaster} onChangeText={setRoaster}
+                pick={roasterPick} onPick={setRoasterPick}
+                roasters={roasters} onSearchFocus={revealRoasterList}
+              />
             </View>
             <TextField label={t("coffeeForm.nameLabel")} value={name} onChangeText={setName} placeholder={t("coffeeForm.namePlaceholder")} required autoCapitalize="words" />
 

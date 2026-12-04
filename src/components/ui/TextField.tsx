@@ -15,6 +15,7 @@ export type TextFieldProps = {
   onBlur?: () => void;
   onFocus?: () => void;
   autoCorrect?: boolean;
+  autoFocus?: boolean;
   style?: ViewStyle;
 };
 
@@ -22,7 +23,7 @@ export type TextFieldProps = {
 // taupe border that lifts to action-blue on focus. The label is a small uppercase grotesk
 // caption; required fields carry a coffee-cherry dot.
 export function TextField({
-  label, value, onChangeText, placeholder, required, multiline, keyboardType, autoCapitalize, onBlur, onFocus, autoCorrect, style,
+  label, value, onChangeText, placeholder, required, multiline, keyboardType, autoCapitalize, onBlur, onFocus, autoCorrect, autoFocus, style,
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   return (
@@ -43,6 +44,7 @@ export function TextField({
         autoCapitalize={autoCapitalize}
         multiline={multiline}
         autoCorrect={autoCorrect}
+        autoFocus={autoFocus}
         onFocus={() => { setFocused(true); onFocus?.(); }}
         onBlur={() => { setFocused(false); onBlur?.(); }}
       />
