@@ -52,3 +52,6 @@ TOOLS.md
 # superpowers workflow artifacts (kept local)
 docs/superpowers/
 .superpowers/
+
+# personal notes and reports (never committed)
+_local/
