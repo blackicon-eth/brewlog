@@ -7,8 +7,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../navigation/types";
 import { getDb } from "../db/database";
 import { listAllBrews, countAllBrews, type BrewWithCoffee } from "../db/brews";
-import { listCoffees } from "../db/coffees";
-import type { Coffee } from "../models/types";
+import { listCoffeesWithStats, type CoffeeWithStats } from "../db/coffees";
 import { onLedgerReplaced } from "../lib/ledgerEvents";
 import { formatSeconds, groupBrewsByDay } from "../lib/brewFormat";
 import { formatRatioLocale, formatBrewTimeLocale } from "../lib/i18n/format";
@@ -47,7 +46,7 @@ export function BrewsScreen() {
   const modal = useAppModal();
   const { dict, locale } = useI18n();
   const [brews, setBrews] = useState<BrewWithCoffee[]>([]);
-  const [coffees, setCoffees] = useState<Coffee[]>([]);
+  const [coffees, setCoffees] = useState<CoffeeWithStats[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [total, setTotal] = useState(0);
   const [method, setMethod] = useState<MethodFilter>("all");
@@ -100,7 +99,7 @@ export function BrewsScreen() {
         const [page, totalCount, coffeeList] = await Promise.all([
           listAllBrews(db, { limit: count, method: methodRef.current }),
           countAllBrews(db, methodRef.current),
-          listCoffees(db),
+          listCoffeesWithStats(db),
         ]);
         if (gen !== reqGenRef.current) return; // a newer refresh started — drop this stale result
         setBrews(page);

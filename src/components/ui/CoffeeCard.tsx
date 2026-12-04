@@ -40,10 +40,10 @@ function CameraGlyph({ color = colors.outline }: { color?: string }) {
 
 // The bag's cover photo (or a quiet placeholder) as a small rounded square. When there's no
 // photo yet, a muted camera glyph stands in — same footprint, so the shelf doesn't jump
-// between photographed and un-photographed bags.
-function CoverThumb({ photoUri }: { photoUri?: string | null }) {
+// between photographed and un-photographed bags. Also fronts the coffee picker's rows.
+export function CoverThumb({ photoUri, size = COVER_SIZE }: { photoUri?: string | null; size?: number }) {
   return (
-    <View style={styles.cover}>
+    <View style={[styles.cover, { width: size, height: size }]}>
       {photoUri ? (
         <Image source={{ uri: photoUri }} style={styles.coverImage} resizeMode="cover" />
       ) : (
@@ -129,8 +129,6 @@ const styles = StyleSheet.create({
 
   // Cover tile — fixed square, hairline border, no elevation (Fabric flicker rule above).
   cover: {
-    width: COVER_SIZE,
-    height: COVER_SIZE,
     borderRadius: radii.base,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.outlineVariant,
