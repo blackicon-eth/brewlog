@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
   // rather than floating mid-screen. Absolute so it overlays the hidden list without taking
   // layout space; pointerEvents none is set on the element.
   loadingOverlay: { position: "absolute", top: 40, left: 0, right: 0, alignItems: "center" },
-  // Bottom pad clears the circular "+" (58 tall, 28 from the bottom) so the last brew
+  // Bottom pad clears the circular "+" (58 tall, 24 from the bottom) so the last brew
   // never hides behind it.
   list: { paddingHorizontal: spacing.container, paddingBottom: 100 },
   // Sticky per-day break. Solid cream so the day's thread scrolls cleanly underneath. A

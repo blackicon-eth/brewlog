@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   fab: {
     position: "absolute",
     right: spacing.container,
-    bottom: 40,
+    bottom: 24,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   fabRound: {
     position: "absolute",
     right: spacing.container,
-    bottom: 40,
+    bottom: 24,
     width: 58,
     height: 58,
     alignItems: "center",
